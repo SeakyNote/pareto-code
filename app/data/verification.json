@@ -1,0 +1,1513 @@
+{
+  "batch": {
+    "id": "svg-verification",
+    "scenario": "SVG 绘图",
+    "source": "汇总口径工单的假设样本，附完整复测及缺测复测。题面沿用本项目 SVG 评测协议。",
+    "sample": true,
+    "dates": [
+      "2026-11-29"
+    ],
+    "rounds": [
+      1,
+      2,
+      3
+    ],
+    "comparison": {
+      "channel": "sample-subscription",
+      "method": "模拟本机 Codex App Server（stdio）订阅调用",
+      "speed": "标准",
+      "scoringVersion": "svg-quality-v1",
+      "scoring": {
+        "reviewer": "核对样例",
+        "procedure": "按同一题面的硬性要求检查合格门槛。完整返回但未通过门槛记 0 分。通过门槛后逐题按三项分档评分。",
+        "parts": [
+          {
+            "id": "content",
+            "label": "内容表达",
+            "maximum": 40
+          },
+          {
+            "id": "layout",
+            "label": "布局与可读性",
+            "maximum": 40
+          },
+          {
+            "id": "atmosphere",
+            "label": "视觉细节与氛围",
+            "maximum": 20
+          }
+        ],
+        "tiersPercent": [
+          0,
+          25,
+          50,
+          75,
+          100
+        ]
+      },
+      "timeoutSeconds": 300,
+      "retry": {
+        "maxRetries": 1,
+        "rule": "技术性调用失败可重试一次。"
+      },
+      "cost": "credits-cny",
+      "time": "first-start-to-complete",
+      "pricing": {
+        "ratesPerMillion": {
+          "sample-a": {
+            "uncachedInput": 100,
+            "cachedInput": 25,
+            "output": 200
+          },
+          "sample-b": {
+            "uncachedInput": 100,
+            "cachedInput": 25,
+            "output": 200
+          }
+        },
+        "usdPerCredit": 0.05,
+        "reference": "核对样例的参考美元价值",
+        "ratesSource": "核对样例的固定 token 费率",
+        "ratesDate": "2026-11-29",
+        "cnyPerUsd": 5,
+        "exchangeSource": "核对样例的固定汇率",
+        "exchangeDate": "2026-11-29",
+        "cnyPerCredit": 0.25
+      }
+    }
+  },
+  "configurations": [
+    {
+      "id": "a-low",
+      "name": "模型 A 低档",
+      "agent": "Codex（样例）",
+      "model": "sample-a",
+      "version": "sample-a",
+      "effort": "low",
+      "channel": "sample-subscription",
+      "method": "模拟本机 Codex App Server（stdio）订阅调用",
+      "speed": "标准",
+      "paid": true
+    },
+    {
+      "id": "a-high",
+      "name": "模型 A 高档",
+      "agent": "Codex（样例）",
+      "model": "sample-a",
+      "version": "sample-a",
+      "effort": "high",
+      "channel": "sample-subscription",
+      "method": "模拟本机 Codex App Server（stdio）订阅调用",
+      "speed": "标准",
+      "paid": true
+    },
+    {
+      "id": "b-low",
+      "name": "模型 B 低档",
+      "agent": "Codex（样例）",
+      "model": "sample-b",
+      "version": "sample-b",
+      "effort": "low",
+      "channel": "sample-subscription",
+      "method": "模拟本机 Codex App Server（stdio）订阅调用",
+      "speed": "标准",
+      "paid": true
+    },
+    {
+      "id": "b-high",
+      "name": "模型 B 高档",
+      "agent": "Codex（样例）",
+      "model": "sample-b",
+      "version": "sample-b",
+      "effort": "high",
+      "channel": "sample-subscription",
+      "method": "模拟本机 Codex App Server（stdio）订阅调用",
+      "speed": "标准",
+      "paid": true
+    }
+  ],
+  "questions": [
+    {
+      "id": "approval",
+      "title": "中文审批流程图",
+      "prompt": "请生成一张单页静态 SVG 中文审批流程图。节点为「开始」「提交申请」「主管审批」「审批通过」「退回修改」「结束」。箭头从「开始」到「提交申请」，再到「主管审批」。从「主管审批」引出两条分支，标注「通过」的分支指向「审批通过」，随后指向「结束」；标注「不通过」的分支指向「退回修改」，随后回到「提交申请」。请输出 SVG。",
+      "hardRequirements": [
+        "浏览器正常渲染单页静态 SVG。",
+        "六个指定节点可辨认，中文标签与题面一致。",
+        "开始到主管审批的路径、两条带标签的分支、审批通过后结束的路径和退回修改后重新提交的回路均有方向正确的箭头。"
+      ]
+    },
+    {
+      "id": "pelican",
+      "title": "鹈鹕骑自行车",
+      "prompt": "Generate an SVG of a pelican riding a bicycle",
+      "hardRequirements": [
+        "浏览器正常渲染静态 SVG。",
+        "能辨认鹈鹕和自行车。",
+        "能辨认鹈鹕与自行车之间的骑乘关系。"
+      ]
+    },
+    {
+      "id": "cat",
+      "title": "一只猫正在安静地数钞票",
+      "prompt": "一只猫正在安静地数钞票。请输出 SVG。",
+      "hardRequirements": [
+        "浏览器正常渲染静态 SVG。",
+        "能辨认猫、纸钞和数钱动作。"
+      ],
+      "scoringNote": "「安静」按画面氛围评分。"
+    }
+  ],
+  "runs": [
+    {
+      "batch": "svg-verification",
+      "round": 1,
+      "question": "approval",
+      "configuration": "a-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T09:00:00Z",
+      "completedUtc": "2026-11-29T09:00:06Z",
+      "elapsedSeconds": 6,
+      "estimatedCredits": 0.4,
+      "estimatedCny": 0.1,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T09:00:00Z",
+          "endedUtc": "2026-11-29T09:00:06Z",
+          "threadId": "sample-thread-1-a-low-approval-1",
+          "turnId": "sample-turn-1-a-low-approval-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 1900
+          },
+          "estimatedCredits": 0.4,
+          "taskElapsedSeconds": 6
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          30,
+          30,
+          20
+        ],
+        "score": 80,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 1,
+      "question": "pelican",
+      "configuration": "a-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T09:05:00Z",
+      "completedUtc": "2026-11-29T09:05:08Z",
+      "elapsedSeconds": 8,
+      "estimatedCredits": 0.48,
+      "estimatedCny": 0.12,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T09:05:00Z",
+          "endedUtc": "2026-11-29T09:05:08Z",
+          "threadId": "sample-thread-1-a-low-pelican-1",
+          "turnId": "sample-turn-1-a-low-pelican-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 2300
+          },
+          "estimatedCredits": 0.48,
+          "taskElapsedSeconds": 8
+        }
+      ],
+      "scoring": {
+        "passed": false,
+        "checks": [
+          true,
+          true,
+          false
+        ],
+        "parts": null,
+        "score": 0,
+        "reason": "样例设定完整返回，最后一条硬性要求未通过。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 1,
+      "question": "cat",
+      "configuration": "a-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T09:10:00Z",
+      "completedUtc": "2026-11-29T09:10:22Z",
+      "elapsedSeconds": 22,
+      "estimatedCredits": 1.4,
+      "estimatedCny": 0.35,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "failed",
+          "startedUtc": "2026-11-29T09:10:00Z",
+          "endedUtc": "2026-11-29T09:10:05Z",
+          "threadId": "sample-thread-1-a-low-cat-1",
+          "turnId": "sample-turn-1-a-low-cat-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 900
+          },
+          "estimatedCredits": 0.2
+        },
+        {
+          "number": 2,
+          "status": "completed",
+          "startedUtc": "2026-11-29T09:10:10Z",
+          "endedUtc": "2026-11-29T09:10:22Z",
+          "threadId": "sample-thread-1-a-low-cat-2",
+          "turnId": "sample-turn-1-a-low-cat-2",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 5900
+          },
+          "estimatedCredits": 1.2,
+          "taskElapsedSeconds": 22
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true
+        ],
+        "parts": [
+          30,
+          30,
+          10
+        ],
+        "score": 70,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 1,
+      "question": "approval",
+      "configuration": "a-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T09:15:00Z",
+      "completedUtc": "2026-11-29T09:15:12Z",
+      "elapsedSeconds": 12,
+      "estimatedCredits": 0.8,
+      "estimatedCny": 0.2,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T09:15:00Z",
+          "endedUtc": "2026-11-29T09:15:12Z",
+          "threadId": "sample-thread-1-a-high-approval-1",
+          "turnId": "sample-turn-1-a-high-approval-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 3900
+          },
+          "estimatedCredits": 0.8,
+          "taskElapsedSeconds": 12
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          30,
+          20
+        ],
+        "score": 90,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 1,
+      "question": "pelican",
+      "configuration": "a-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T09:20:00Z",
+      "completedUtc": "2026-11-29T09:20:15Z",
+      "elapsedSeconds": 15,
+      "estimatedCredits": 1.2,
+      "estimatedCny": 0.3,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T09:20:00Z",
+          "endedUtc": "2026-11-29T09:20:15Z",
+          "threadId": "sample-thread-1-a-high-pelican-1",
+          "turnId": "sample-turn-1-a-high-pelican-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 5900
+          },
+          "estimatedCredits": 1.2,
+          "taskElapsedSeconds": 15
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          30,
+          15
+        ],
+        "score": 85,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 1,
+      "question": "cat",
+      "configuration": "a-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T09:25:00Z",
+      "completedUtc": "2026-11-29T09:25:18Z",
+      "elapsedSeconds": 18,
+      "estimatedCredits": 1.12,
+      "estimatedCny": 0.28,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T09:25:00Z",
+          "endedUtc": "2026-11-29T09:25:18Z",
+          "threadId": "sample-thread-1-a-high-cat-1",
+          "turnId": "sample-turn-1-a-high-cat-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 5500
+          },
+          "estimatedCredits": 1.12,
+          "taskElapsedSeconds": 18
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true
+        ],
+        "parts": [
+          30,
+          40,
+          10
+        ],
+        "score": 80,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 1,
+      "question": "approval",
+      "configuration": "b-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T09:30:00Z",
+      "completedUtc": "2026-11-29T09:30:05Z",
+      "elapsedSeconds": 5,
+      "estimatedCredits": 0.2,
+      "estimatedCny": 0.05,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T09:30:00Z",
+          "endedUtc": "2026-11-29T09:30:05Z",
+          "threadId": "sample-thread-1-b-low-approval-1",
+          "turnId": "sample-turn-1-b-low-approval-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 900
+          },
+          "estimatedCredits": 0.2,
+          "taskElapsedSeconds": 5
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          30,
+          20,
+          15
+        ],
+        "score": 65,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 1,
+      "question": "pelican",
+      "configuration": "b-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T09:35:00Z",
+      "completedUtc": "2026-11-29T09:35:07Z",
+      "elapsedSeconds": 7,
+      "estimatedCredits": 0.28,
+      "estimatedCny": 0.07,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T09:35:00Z",
+          "endedUtc": "2026-11-29T09:35:07Z",
+          "threadId": "sample-thread-1-b-low-pelican-1",
+          "turnId": "sample-turn-1-b-low-pelican-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 1300
+          },
+          "estimatedCredits": 0.28,
+          "taskElapsedSeconds": 7
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          30,
+          30,
+          10
+        ],
+        "score": 70,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 1,
+      "question": "cat",
+      "configuration": "b-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T09:40:00Z",
+      "completedUtc": "2026-11-29T09:40:09Z",
+      "elapsedSeconds": 9,
+      "estimatedCredits": 0.36,
+      "estimatedCny": 0.09,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T09:40:00Z",
+          "endedUtc": "2026-11-29T09:40:09Z",
+          "threadId": "sample-thread-1-b-low-cat-1",
+          "turnId": "sample-turn-1-b-low-cat-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 1700
+          },
+          "estimatedCredits": 0.36,
+          "taskElapsedSeconds": 9
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true
+        ],
+        "parts": [
+          30,
+          30,
+          15
+        ],
+        "score": 75,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 1,
+      "question": "approval",
+      "configuration": "b-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T09:45:00Z",
+      "completedUtc": "2026-11-29T09:45:08Z",
+      "elapsedSeconds": 8,
+      "estimatedCredits": 0.28,
+      "estimatedCny": 0.07,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T09:45:00Z",
+          "endedUtc": "2026-11-29T09:45:08Z",
+          "threadId": "sample-thread-1-b-high-approval-1",
+          "turnId": "sample-turn-1-b-high-approval-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 1300
+          },
+          "estimatedCredits": 0.28,
+          "taskElapsedSeconds": 8
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          30,
+          30,
+          15
+        ],
+        "score": 75,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 1,
+      "question": "pelican",
+      "configuration": "b-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T09:50:00Z",
+      "completedUtc": "2026-11-29T09:50:11Z",
+      "elapsedSeconds": 11,
+      "estimatedCredits": null,
+      "estimatedCny": null,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T09:50:00Z",
+          "endedUtc": "2026-11-29T09:50:11Z",
+          "threadId": "sample-thread-1-b-high-pelican-1",
+          "turnId": "sample-turn-1-b-high-pelican-1",
+          "tokenUsage": null,
+          "estimatedCredits": null,
+          "taskElapsedSeconds": 11
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          30,
+          30,
+          20
+        ],
+        "score": 80,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": [
+        "第二题用量凭证缺失。"
+      ]
+    },
+    {
+      "batch": "svg-verification",
+      "round": 1,
+      "question": "cat",
+      "configuration": "b-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T09:55:00Z",
+      "completedUtc": "2026-11-29T09:55:12Z",
+      "elapsedSeconds": 12,
+      "estimatedCredits": 0.4,
+      "estimatedCny": 0.1,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T09:55:00Z",
+          "endedUtc": "2026-11-29T09:55:12Z",
+          "threadId": "sample-thread-1-b-high-cat-1",
+          "turnId": "sample-turn-1-b-high-cat-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 1900
+          },
+          "estimatedCredits": 0.4,
+          "taskElapsedSeconds": 12
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          30,
+          20
+        ],
+        "score": 90,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 2,
+      "question": "approval",
+      "configuration": "a-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:00:00Z",
+      "completedUtc": "2026-11-29T10:00:10Z",
+      "elapsedSeconds": 10,
+      "estimatedCredits": 1.8,
+      "estimatedCny": 0.45,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:00:00Z",
+          "endedUtc": "2026-11-29T10:00:10Z",
+          "threadId": "sample-thread-2-a-low-approval-1",
+          "turnId": "sample-turn-2-a-low-approval-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 8900
+          },
+          "estimatedCredits": 1.8,
+          "taskElapsedSeconds": 10
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          30,
+          20
+        ],
+        "score": 90,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 2,
+      "question": "pelican",
+      "configuration": "a-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:05:00Z",
+      "completedUtc": "2026-11-29T10:05:30Z",
+      "elapsedSeconds": 30,
+      "estimatedCredits": 0.72,
+      "estimatedCny": 0.18,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:05:00Z",
+          "endedUtc": "2026-11-29T10:05:30Z",
+          "threadId": "sample-thread-2-a-low-pelican-1",
+          "turnId": "sample-turn-2-a-low-pelican-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 3500
+          },
+          "estimatedCredits": 0.72,
+          "taskElapsedSeconds": 30
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          20,
+          30,
+          10
+        ],
+        "score": 60,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 2,
+      "question": "cat",
+      "configuration": "a-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:10:00Z",
+      "completedUtc": "2026-11-29T10:10:12Z",
+      "elapsedSeconds": 12,
+      "estimatedCredits": 0.8,
+      "estimatedCny": 0.2,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:10:00Z",
+          "endedUtc": "2026-11-29T10:10:12Z",
+          "threadId": "sample-thread-2-a-low-cat-1",
+          "turnId": "sample-turn-2-a-low-cat-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 3900
+          },
+          "estimatedCredits": 0.8,
+          "taskElapsedSeconds": 12
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true
+        ],
+        "parts": [
+          30,
+          30,
+          20
+        ],
+        "score": 80,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 2,
+      "question": "approval",
+      "configuration": "a-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:15:00Z",
+      "completedUtc": "2026-11-29T10:15:14Z",
+      "elapsedSeconds": 14,
+      "estimatedCredits": 0.96,
+      "estimatedCny": 0.24,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:15:00Z",
+          "endedUtc": "2026-11-29T10:15:14Z",
+          "threadId": "sample-thread-2-a-high-approval-1",
+          "turnId": "sample-turn-2-a-high-approval-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 4700
+          },
+          "estimatedCredits": 0.96,
+          "taskElapsedSeconds": 14
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          15
+        ],
+        "score": 95,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 2,
+      "question": "pelican",
+      "configuration": "a-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:20:00Z",
+      "completedUtc": "2026-11-29T10:20:18Z",
+      "elapsedSeconds": 18,
+      "estimatedCredits": 1.16,
+      "estimatedCny": 0.29,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:20:00Z",
+          "endedUtc": "2026-11-29T10:20:18Z",
+          "threadId": "sample-thread-2-a-high-pelican-1",
+          "turnId": "sample-turn-2-a-high-pelican-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 5700
+          },
+          "estimatedCredits": 1.16,
+          "taskElapsedSeconds": 18
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          30,
+          20
+        ],
+        "score": 90,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 2,
+      "question": "cat",
+      "configuration": "a-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:25:00Z",
+      "completedUtc": "2026-11-29T10:25:20Z",
+      "elapsedSeconds": 20,
+      "estimatedCredits": 1.28,
+      "estimatedCny": 0.32,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:25:00Z",
+          "endedUtc": "2026-11-29T10:25:20Z",
+          "threadId": "sample-thread-2-a-high-cat-1",
+          "turnId": "sample-turn-2-a-high-cat-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 6300
+          },
+          "estimatedCredits": 1.28,
+          "taskElapsedSeconds": 20
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          30,
+          15
+        ],
+        "score": 85,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 2,
+      "question": "approval",
+      "configuration": "b-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:30:00Z",
+      "completedUtc": "2026-11-29T10:30:06Z",
+      "elapsedSeconds": 6,
+      "estimatedCredits": 0.24,
+      "estimatedCny": 0.06,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:30:00Z",
+          "endedUtc": "2026-11-29T10:30:06Z",
+          "threadId": "sample-thread-2-b-low-approval-1",
+          "turnId": "sample-turn-2-b-low-approval-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 1100
+          },
+          "estimatedCredits": 0.24,
+          "taskElapsedSeconds": 6
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          30,
+          30,
+          10
+        ],
+        "score": 70,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 2,
+      "question": "pelican",
+      "configuration": "b-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:35:00Z",
+      "completedUtc": "2026-11-29T10:35:08Z",
+      "elapsedSeconds": 8,
+      "estimatedCredits": 0.32,
+      "estimatedCny": 0.08,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:35:00Z",
+          "endedUtc": "2026-11-29T10:35:08Z",
+          "threadId": "sample-thread-2-b-low-pelican-1",
+          "turnId": "sample-turn-2-b-low-pelican-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 1500
+          },
+          "estimatedCredits": 0.32,
+          "taskElapsedSeconds": 8
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          30,
+          30,
+          15
+        ],
+        "score": 75,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 2,
+      "question": "cat",
+      "configuration": "b-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:40:00Z",
+      "completedUtc": "2026-11-29T10:40:11Z",
+      "elapsedSeconds": 11,
+      "estimatedCredits": 0.44,
+      "estimatedCny": 0.11,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:40:00Z",
+          "endedUtc": "2026-11-29T10:40:11Z",
+          "threadId": "sample-thread-2-b-low-cat-1",
+          "turnId": "sample-turn-2-b-low-cat-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 2100
+          },
+          "estimatedCredits": 0.44,
+          "taskElapsedSeconds": 11
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true
+        ],
+        "parts": [
+          30,
+          30,
+          20
+        ],
+        "score": 80,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 3,
+      "question": "approval",
+      "configuration": "a-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T11:45:00Z",
+      "completedUtc": "2026-11-29T11:46:39Z",
+      "elapsedSeconds": 99,
+      "estimatedCredits": 3.96,
+      "estimatedCny": 0.99,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T11:45:00Z",
+          "endedUtc": "2026-11-29T11:46:39Z",
+          "threadId": "sample-thread-3-a-low-approval-1",
+          "turnId": "sample-turn-3-a-low-approval-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 19700
+          },
+          "estimatedCredits": 3.96,
+          "taskElapsedSeconds": 99
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          20
+        ],
+        "score": 100,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 3,
+      "question": "pelican",
+      "configuration": "a-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T11:50:00Z",
+      "completedUtc": "2026-11-29T11:51:28Z",
+      "elapsedSeconds": 88,
+      "estimatedCredits": 3.6,
+      "estimatedCny": 0.9,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T11:50:00Z",
+          "endedUtc": "2026-11-29T11:51:28Z",
+          "threadId": "sample-thread-3-a-low-pelican-1",
+          "turnId": "sample-turn-3-a-low-pelican-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 17900
+          },
+          "estimatedCredits": 3.6,
+          "taskElapsedSeconds": 88
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          20
+        ],
+        "score": 100,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 3,
+      "question": "cat",
+      "configuration": "a-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T11:55:00Z",
+      "completedUtc": "2026-11-29T11:56:17Z",
+      "elapsedSeconds": 77,
+      "estimatedCredits": 3.2,
+      "estimatedCny": 0.8,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T11:55:00Z",
+          "endedUtc": "2026-11-29T11:56:17Z",
+          "threadId": "sample-thread-3-a-low-cat-1",
+          "turnId": "sample-turn-3-a-low-cat-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 15900
+          },
+          "estimatedCredits": 3.2,
+          "taskElapsedSeconds": 77
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          20
+        ],
+        "score": 100,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 3,
+      "question": "approval",
+      "configuration": "a-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T11:00:00Z",
+      "completedUtc": "2026-11-29T11:01:28Z",
+      "elapsedSeconds": 88,
+      "estimatedCredits": 2.24,
+      "estimatedCny": 0.56,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T11:00:00Z",
+          "endedUtc": "2026-11-29T11:01:28Z",
+          "threadId": "sample-thread-3-a-high-approval-1",
+          "turnId": "sample-turn-3-a-high-approval-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 11100
+          },
+          "estimatedCredits": 2.24,
+          "taskElapsedSeconds": 88
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          20
+        ],
+        "score": 100,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 3,
+      "question": "pelican",
+      "configuration": "a-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T11:05:00Z",
+      "completedUtc": "2026-11-29T11:06:29Z",
+      "elapsedSeconds": 89,
+      "estimatedCredits": 2.28,
+      "estimatedCny": 0.57,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T11:05:00Z",
+          "endedUtc": "2026-11-29T11:06:29Z",
+          "threadId": "sample-thread-3-a-high-pelican-1",
+          "turnId": "sample-turn-3-a-high-pelican-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 11300
+          },
+          "estimatedCredits": 2.28,
+          "taskElapsedSeconds": 89
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          20
+        ],
+        "score": 100,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 3,
+      "question": "cat",
+      "configuration": "a-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T11:10:00Z",
+      "completedUtc": "2026-11-29T11:11:38Z",
+      "elapsedSeconds": 98,
+      "estimatedCredits": 2.36,
+      "estimatedCny": 0.59,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T11:10:00Z",
+          "endedUtc": "2026-11-29T11:11:38Z",
+          "threadId": "sample-thread-3-a-high-cat-1",
+          "turnId": "sample-turn-3-a-high-cat-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 11700
+          },
+          "estimatedCredits": 2.36,
+          "taskElapsedSeconds": 98
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          20
+        ],
+        "score": 100,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 3,
+      "question": "approval",
+      "configuration": "b-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T11:15:00Z",
+      "completedUtc": "2026-11-29T11:15:14Z",
+      "elapsedSeconds": 14,
+      "estimatedCredits": 0.56,
+      "estimatedCny": 0.14,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T11:15:00Z",
+          "endedUtc": "2026-11-29T11:15:14Z",
+          "threadId": "sample-thread-3-b-low-approval-1",
+          "turnId": "sample-turn-3-b-low-approval-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 2700
+          },
+          "estimatedCredits": 0.56,
+          "taskElapsedSeconds": 14
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          30,
+          15
+        ],
+        "score": 85,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 3,
+      "question": "pelican",
+      "configuration": "b-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T11:20:00Z",
+      "completedUtc": "2026-11-29T11:20:15Z",
+      "elapsedSeconds": 15,
+      "estimatedCredits": 0.6,
+      "estimatedCny": 0.15,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T11:20:00Z",
+          "endedUtc": "2026-11-29T11:20:15Z",
+          "threadId": "sample-thread-3-b-low-pelican-1",
+          "turnId": "sample-turn-3-b-low-pelican-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 2900
+          },
+          "estimatedCredits": 0.6,
+          "taskElapsedSeconds": 15
+        }
+      ],
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          30,
+          20
+        ],
+        "score": 90,
+        "reason": "按设定分档核对评分汇总。"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-verification",
+      "round": 3,
+      "question": "cat",
+      "configuration": "b-low",
+      "status": "failed",
+      "startedUtc": "2026-11-29T11:25:00Z",
+      "completedUtc": null,
+      "elapsedSeconds": null,
+      "estimatedCredits": 0.8,
+      "estimatedCny": 0.2,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "failed",
+          "startedUtc": "2026-11-29T11:25:00Z",
+          "endedUtc": "2026-11-29T11:25:05Z",
+          "threadId": "sample-thread-3-b-low-cat-1",
+          "turnId": "sample-turn-3-b-low-cat-1",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 1500
+          },
+          "estimatedCredits": 0.32
+        },
+        {
+          "number": 2,
+          "status": "failed",
+          "startedUtc": "2026-11-29T11:25:10Z",
+          "endedUtc": "2026-11-29T11:25:20Z",
+          "threadId": "sample-thread-3-b-low-cat-2",
+          "turnId": "sample-turn-3-b-low-cat-2",
+          "tokenUsage": {
+            "inputTokens": 200,
+            "cachedInputTokens": 0,
+            "outputTokens": 2300
+          },
+          "estimatedCredits": 0.48
+        }
+      ],
+      "scoring": null,
+      "missing": [
+        "技术性调用失败，重试后仍未完整返回。"
+      ]
+    }
+  ]
+}

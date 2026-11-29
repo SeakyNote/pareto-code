@@ -1,0 +1,134 @@
+:root {
+  color-scheme: light;
+  font: 100%/1.6 system-ui, sans-serif;
+  color: #17283c;
+  background: #f2f5f9;
+  --muted: #526477;
+  --line: #d9e2ec;
+  --surface: #fff;
+  --accent: #08605e;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+
+.page {
+  width: min(100% - 2rem, 68rem);
+  margin-inline: auto;
+  padding-block: clamp(2rem, 6vw, 4.5rem);
+}
+
+.page-header { margin-bottom: 1.75rem; }
+.heading, .dialog-header, .round-heading {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.heading { flex-wrap: wrap; }
+h1, h2, h3, h4, p { margin: 0; }
+h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.25; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1.08rem; }
+h4 { font-size: 1rem; }
+p + p { margin-top: .55rem; }
+.muted { color: var(--muted); }
+.page-header p { margin-top: .6rem; }
+
+.sample-label, .round-status {
+  padding: .2rem .65rem;
+  border-radius: .4rem;
+  font-size: .875rem;
+  font-weight: 650;
+  color: #66490d;
+  background: #fff0ce;
+}
+
+.panel, .notice {
+  margin-block: 1rem;
+  padding: clamp(.9rem, 3vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: var(--surface);
+}
+.panel h2 { margin-bottom: .8rem; }
+.notice.error { color: #8b291e; border-color: #e4a49a; background: #fff5f3; }
+
+.table-scroll { overflow-x: auto; }
+table { width: 100%; min-width: 36rem; border-collapse: collapse; }
+th, td { padding: .75rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+thead { background: #edf3f8; }
+thead th { font-size: .875rem; color: #334860; }
+th:first-child { text-align: left; }
+th:not(:first-child), td { text-align: right; }
+tbody tr:last-child > * { border-bottom: 0; }
+td, dd, .record-values { font-variant-numeric: tabular-nums; }
+
+button { font: inherit; cursor: pointer; }
+.config-button {
+  padding: .1rem 0;
+  border: 0;
+  color: var(--accent);
+  background: transparent;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+  text-align: left;
+}
+button:focus-visible, summary:focus-visible, .table-scroll:focus-visible {
+  outline: 2px solid #137875;
+  outline-offset: 3px;
+}
+
+ul, ol { margin: .35rem 0 0; padding-inline-start: 1.35rem; }
+.entry-list, .record-list { list-style: none; padding: 0; }
+.entry-list > li, .record-list > li { padding-block: .65rem; }
+.entry-list > li + li, .record-list > li + li { border-top: 1px solid var(--line); }
+details + details { border-top: 1px solid var(--line); }
+summary { padding-block: .65rem; cursor: pointer; font-weight: 650; }
+.round-heading { display: inline-flex; flex-wrap: wrap; }
+.round-status.included { color: #075755; background: #dff1ee; }
+details > :last-child:not(summary) { margin-bottom: .65rem; }
+
+dialog {
+  width: min(46rem, 100% - 1rem);
+  max-height: 90vh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+  color: inherit;
+  background: var(--surface);
+}
+dialog::backdrop { background: rgb(17 32 50 / 58%); }
+.dialog-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.close-button {
+  padding: .3rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  color: inherit;
+  background: #edf3f8;
+  white-space: nowrap;
+}
+.dialog-content { padding: 1.25rem; }
+.dialog-content > section + section { margin-top: 1.35rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+dl { display: grid; gap: .4rem .85rem; grid-template-columns: auto minmax(0, 1fr); margin: .55rem 0; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+.record-values { color: var(--muted); }
+.record-list p { margin-top: .35rem; }
+
+@media (max-width: 38rem) {
+  table { min-width: 0; table-layout: fixed; }
+  th, td { padding: .55rem .35rem; overflow-wrap: anywhere; }
+  thead th:nth-child(2) { width: 21%; }
+  dl { grid-template-columns: 1fr; gap: .15rem; }
+  dd + dt { margin-top: .4rem; }
+}
