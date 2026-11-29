@@ -1,14 +1,38 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, sep } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const markdownChecker = fileURLToPath(new URL("check-markdown-links.py", import.meta.url));
 
 function git(args, env = process.env) {
   return execFileSync("git", args, { cwd: root, env, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+}
+
+function materializeTree(tree, directory, env) {
+  mkdirSync(directory);
+  const entries = git(["ls-tree", "-r", "-z", tree], env).split("\0").filter(Boolean);
+  for (const entry of entries) {
+    const tab = entry.indexOf("\t");
+    const [mode, type, id] = entry.slice(0, tab).split(" ");
+    const destination = join(directory, entry.slice(tab + 1));
+    mkdirSync(dirname(destination), { recursive: true });
+    if (type === "commit") {
+      // A normal checkout leaves submodules unpopulated.
+      mkdirSync(destination);
+    } else if (mode === "120000") {
+      symlinkSync(git(["cat-file", "blob", id], env), destination);
+    } else {
+      const output = openSync(destination, "wx", mode === "100755" ? 0o755 : 0o644);
+      try {
+        // Read the blob directly. Checkout filters can depend on unstaged attributes.
+        execFileSync("git", ["cat-file", "blob", id], { cwd: root, env, stdio: ["ignore", output, "inherit"] });
+      } finally {
+        closeSync(output);
+      }
+    }
+  }
 }
 
 function prepareSnapshot(temporary) {
@@ -26,10 +50,7 @@ function prepareSnapshot(temporary) {
   writeFileSync(join(indexEnv.GIT_OBJECT_DIRECTORY, "info", "alternates"), objects + "\n");
   if (existsSync(index)) copyFileSync(index, indexEnv.GIT_INDEX_FILE);
   const tree = git(["write-tree"], indexEnv).trim();
-  const checkoutEnv = { ...indexEnv, GIT_INDEX_FILE: join(temporary, "checkout-index") };
-  mkdirSync(snapshot);
-  git(["read-tree", tree], checkoutEnv);
-  git(["checkout-index", "--all", "--ignore-skip-worktree-bits", "--prefix=" + snapshot + sep], checkoutEnv);
+  materializeTree(tree, snapshot, indexEnv);
 
   return { indexEnv, snapshot };
 }
@@ -49,7 +70,7 @@ const temporary = mkdtempSync(join(tmpdir(), "pareto-before-commit-"));
 try {
   const { indexEnv, snapshot } = prepareSnapshot(temporary);
   runCheck("暂存区空白", "git", ["diff", "--cached", "--check"], { cwd: root, env: indexEnv });
-  runCheck("Markdown 链接", "python3", [markdownChecker, snapshot], { cwd: snapshot });
+  runCheck("Markdown 链接", "python3", [join(snapshot, "scripts", "check-markdown-links.py"), snapshot], { cwd: snapshot });
   runCheck("仓库测试", process.execPath, ["--test"], { cwd: snapshot });
 } catch (error) {
   console.error("无法准备暂存快照\n" + error.message);

@@ -42,6 +42,7 @@ test("手动检查从实际暂存快照运行测试并解析 Markdown 链接", {
     if (failure) assert.match(output, failure);
   }
   git("init", "--quiet");
+  git("add", "--", scriptPath, "scripts/check-markdown-links.py");
   write("README.md", "# 验收记录\n");
   write("value.mjs", "export const value = 0;\n");
   write("value.test.mjs", `import { equal } from "node:assert/strict";
@@ -52,6 +53,10 @@ test("暂存值", () => equal(value, 1));
   git("add", "--", "README.md", "value.mjs", "value.test.mjs");
   write("value.mjs", "export const value = 1;\n");
   check(/失败 仓库测试/);
+  git("config", "filter.test-snapshot.smudge", "sed 's/value = 0/value = 1/'");
+  write(".gitattributes", "value.mjs filter=test-snapshot\n");
+  check(/失败 仓库测试/);
+  rmSync(join(directory, ".gitattributes"));
   git("add", "--", "value.mjs");
 
   write("target.md", "评测结果\n--------\n");
@@ -64,6 +69,8 @@ test("暂存值", () => equal(value, 1));
 
   write("README.md", "# 验收记录\n\n[跨行链接](\n  missing.md\n)\n");
   git("add", "--", "README.md");
+  check(/链接目标不在暂存快照中 missing\.md/);
+  write("scripts/check-markdown-links.py", "print('工作区的检查器')\n");
   check(/链接目标不在暂存快照中 missing\.md/);
   write("README.md", "# 验收记录\n\n    [示例](missing.md)\n\n[结果](target.md#评测结果)\n");
   git("add", "--", "README.md");

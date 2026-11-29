@@ -67,6 +67,53 @@ function readResults(page) {
   });
 }
 
+async function checkTimeLabelPaint(page) {
+  const selector = "#pareto-chart svg [role=button] > text";
+  const labels = await page.evaluate(selector => [...document.querySelectorAll(selector)].map(label => {
+    const { left, top, right, bottom } = label.getBoundingClientRect();
+    const x = Math.floor(left + scrollX);
+    const y = Math.floor(top + scrollY);
+    return {
+      text: label.textContent,
+      style: label.getAttribute("style"),
+      clip: { x, y, width: Math.ceil(right + scrollX) - x, height: Math.ceil(bottom + scrollY) - y, scale: 1 },
+    };
+  }), selector);
+
+  for (const [index, { text, style, clip }] of labels.entries()) {
+    const capture = () => page.send("Page.captureScreenshot", { format: "png", clip, captureBeyondViewport: false });
+    const shown = await capture();
+    await page.evaluate((selector, index) => {
+      document.querySelectorAll(selector)[index].style.setProperty("visibility", "hidden", "important");
+    }, selector, index);
+    let hidden;
+    try {
+      hidden = await capture();
+    } finally {
+      await page.evaluate((selector, index, style) => {
+        const label = document.querySelectorAll(selector)[index];
+        if (style === null) label.removeAttribute("style");
+        else label.setAttribute("style", style);
+      }, selector, index, style);
+    }
+    const painted = await page.evaluate(async (shown, hidden) => {
+      async function pixels(encoded) {
+        const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+        const { width, height } = bitmap;
+        const canvas = new OffscreenCanvas(width, height);
+        const context = canvas.getContext("2d");
+        context.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        return context.getImageData(0, 0, width, height).data;
+      }
+      const [normal, withoutLabel] = await Promise.all([pixels(shown), pixels(hidden)]);
+      return normal.some((value, index) => value !== withoutLabel[index]);
+    }, shown.data, hidden.data);
+    assert.ok(painted, `耗时标注「${text}」没有绘制出可见文字`);
+  }
+}
+
 async function loadBatch(page, path) {
   if (path === undefined) await page.reload();
   else await page.open(path);
@@ -189,6 +236,7 @@ async function checkRealBatch(page, path, signal) {
     checkRealResults(actual, unrestricted);
     assert.equal(actual.chartOnScreen, true, "帕累托图应在首屏可见");
     assert.ok(actual.points.every(point => point.onScreen), "帕累托图的耗时标注应在首屏可见");
+    await checkTimeLabelPaint(page);
     real = { delivered, batch, comparable, unrestricted };
     return { batch: batch.id, coverage, rows: actual.rows, recommendations: actual.recommendations,
       chartTimes: actual.points.map(point => point.time) };

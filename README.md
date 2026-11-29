@@ -36,7 +36,7 @@ node --test
 
 ## 手动提交前检查
 
-检查使用 Node.js、Python 3 和 Markdown 解析库。若当前 Python 环境缺少解析库，在虚拟环境中安装检查依赖。
+检查使用 Node.js、Python 3.10+ 和 Markdown 解析库。若当前 Python 环境缺少解析库，在虚拟环境中安装检查依赖。
 
 ```sh
 python3 -m pip install -r scripts/requirements-check.txt
@@ -48,7 +48,7 @@ python3 -m pip install -r scripts/requirements-check.txt
 node scripts/check-before-commit.mjs
 ```
 
-命令检查暂存差异的空白问题，在待提交的临时快照中核对 Markdown 相对链接和标题锚点，并运行 `node --test`。任一项失败时返回非零退出码。
+命令检查暂存差异的空白问题，从暂存树的原始文件生成临时快照，再使用快照里的检查器核对 Markdown 相对链接和标题锚点，并运行 `node --test`。任一项失败时返回非零退出码。
 
 ## 重跑离线浏览器验收
 

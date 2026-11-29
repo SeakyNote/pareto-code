@@ -147,7 +147,7 @@ export async function openLocalPage(directory, url, signal) {
 
   async function evaluate(fn, ...args) {
     const expression = `(${fn})(${args.map(arg => JSON.stringify(arg)).join(",")})`;
-    const response = await send("Runtime.evaluate", { expression, returnByValue: true });
+    const response = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
     if (response.exceptionDetails) {
       const { exception, text } = response.exceptionDetails;
       throw new Error(exception?.description ?? text);
