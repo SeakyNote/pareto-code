@@ -658,7 +658,12 @@
     "dataPreparationApproxSeconds": 3007,
     "dataPreparationLimitSeconds": 14400,
     "actualExtraCashCny": 0,
-    "actualExtraCashLimitCny": 100,
+    "evaluationBudget": {
+      "limitCny": 100,
+      "plusUsageEquivalentCny": 2.26457152765,
+      "usedCny": 2.26457152765,
+      "remainingCny": 97.73542847235
+    },
     "usageEvidence": [
       "../pilot/account-checks.json",
       "preflight.json",

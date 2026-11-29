@@ -33,3 +33,25 @@ python3 scripts/export-svg-snapshot.py
 ```sh
 node --test
 ```
+
+## 手动提交前检查
+
+用 `git add` 暂存要提交的文件后，在仓库根目录运行。
+
+```sh
+node scripts/check-before-commit.mjs
+```
+
+命令检查暂存差异的空白问题、Git 索引中 Markdown 的相对文件链接和标题锚点，并在工作区运行 `node --test`。任一项失败时返回非零退出码。
+
+## 重跑离线浏览器验收
+
+在安装了 Node.js、Python 3 和 Chromium 的机器上，从仓库根目录执行。
+
+```sh
+node scripts/check-svg-browser.mjs
+```
+
+命令默认从 PATH 查找 `chromium`。可用环境变量 `CHROMIUM` 指定浏览器可执行文件。运行机器需要允许进程在回环地址监听。
+
+命令在临时目录启动应用副本和无头浏览器，阻断页面发往临时服务地址之外的 HTTP 请求。它核对真实批次首屏、选型、详情和重导刷新，以及 A 至 G 样例的选型边界、缺测和数据错误。每步输出 UTC 时间、结果和验收数据，失败时输出步骤及原因并返回非零退出码。需要保留日志时，将标准输出和标准错误重定向到同一个文件。
