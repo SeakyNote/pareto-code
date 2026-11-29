@@ -1,0 +1,81 @@
+{
+  "source": "Local Codex App Server: account/read, model/list, account/rateLimits/read",
+  "preflight": {
+    "observed_utc_minute": "2026-11-29T05:39+00:00",
+    "auth": {
+      "type": "chatgpt",
+      "planType": "plus"
+    },
+    "visible_models_in_pilot": [
+      {
+        "model": "gpt-6.2-sol",
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "ultra"
+        ]
+      },
+      {
+        "model": "gpt-6-luna",
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      }
+    ],
+    "rate_limit": {
+      "planType": "plus",
+      "primary": {
+        "usedPercent": 79,
+        "windowDurationMins": 300,
+        "resetsAt": 1795937018
+      },
+      "secondary": {
+        "usedPercent": 12,
+        "windowDurationMins": 10080,
+        "resetsAt": 1796523818
+      },
+      "rateLimitReachedType": null
+    }
+  },
+  "after_trial": {
+    "observed_utc_minute": "2026-11-29T05:45+00:00",
+    "rate_limit": {
+      "planType": "plus",
+      "primary": {
+        "usedPercent": 86,
+        "windowDurationMins": 300,
+        "resetsAt": 1795937018
+      },
+      "secondary": {
+        "usedPercent": 13,
+        "windowDurationMins": 10080,
+        "resetsAt": 1796523818
+      },
+      "rateLimitReachedType": null
+    }
+  },
+  "follow_up": {
+    "observed_utc": "2026-11-29T05:49:12+00:00",
+    "rate_limit": {
+      "planType": "plus",
+      "primary": {
+        "usedPercent": 94,
+        "windowDurationMins": 300,
+        "resetsAt": 1795937018
+      },
+      "secondary": {
+        "usedPercent": 15,
+        "windowDurationMins": 10080,
+        "resetsAt": 1796523818
+      },
+      "rateLimitReachedType": null
+    }
+  }
+}

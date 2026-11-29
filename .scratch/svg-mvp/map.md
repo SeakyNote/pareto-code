@@ -33,7 +33,7 @@ Labels: wayfinder:map
 - 预算和最长耗时均可留空，按可行前沿分别推荐效果最好、费用最低和耗时最短的配置，保留并列。[确定预算约束下的前沿计算与推荐规则](issues/05-selection.md#answer)
 - 帕累托图默认展开，配置详情可追溯评测来源，两种空结果各有对应提示。[确认 SVG 选型闭环的最小交互](issues/06-interaction.md#answer)
 - 首版采用本机静态页面，从评测源文件一键导出批次快照，计算和校验在浏览器完成。[选择满足本机交付的最简技术方案](issues/07-technical-shape.md#answer)
-- OpenRouter 公开资料支持最低三配置，九次调用预计 3.70 元。实际访问权限、档位、扣费与完整记录待试跑核验。[核验 SVG 自建评测的候选配置与投入](issues/10-self-eval-feasibility.md#answer)
+- OpenRouter 的可行性与投入估算已留档。2026-11-29 用户确认自建评测改用现有 Codex 订阅。以实际 token 和官方费率估算 credits，再折算成人民币等价费用，项目额外现金支出单独登记。[原方案核验](issues/10-self-eval-feasibility.md#answer) · [Codex 试跑协议](pilot/protocol.md)
 - 真实批次与核对样例共同验收，按 4＋11＋5 小时规划并确认止损顺序。[锁定 MVP 验收证据与两周止损顺序](issues/08-delivery-gate.md#answer)
 
 ## Not yet specified
@@ -44,7 +44,7 @@ Labels: wayfinder:map
 
 - 代码开发、办公自动化和文档审查等其他场景：本轮只交付 SVG 闭环。
 - 自动采集、持续评测和模型变化监测：两周内允许手工整理快照。
-- GPT 会员订阅费用折算和跨渠道混合比较：首版优先采用明确的单次任务费用口径。
+- 会员月费分摊和跨渠道混合比较。首版采用同一批次的单次人民币等价费用。[数据契约](spec.md#数据契约与汇总)
 - 免费调用的模型配置。首版面向付费 AI 大模型选型。[确定预算约束下的前沿计算与推荐规则](issues/05-selection.md#选型范围与约束)
 - AI 对话选型和 AI 生成推荐解释：首版允许确定性规则解释。
 - 公司内网部署、账号及权限体系：验收以本机浏览器和少量同事试用为界。
