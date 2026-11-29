@@ -34,20 +34,28 @@ async function step(label, check) {
 
 function readResults(page) {
   return page.evaluate(() => {
-    const visible = element => !!element?.getClientRects().length && getComputedStyle(element).visibility === "visible";
+    const visible = element => !!element?.getClientRects().length &&
+      element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    const onScreen = element => {
+      if (!visible(element)) return false;
+      const { top, right, bottom, left, width, height } = element.getBoundingClientRect();
+      return width > 0 && height > 0 && top >= 0 && left >= 0 && bottom <= innerHeight && right <= innerWidth;
+    };
     const all = selector => [...document.querySelectorAll(selector)];
     return {
-      rows: all("#configuration-rows tr").map(row => [...row.cells].map(cell => cell.innerText)),
-      recommendations: all("#recommendation-groups section").map(group => [
+      rows: all("#configuration-rows tr").filter(visible).map(row => [...row.cells].map(cell => cell.innerText)),
+      recommendations: all("#recommendation-groups section").filter(visible).map(group => [
         group.querySelector("h3").innerText,
-        [...group.querySelectorAll("button")].map(button => button.innerText),
+        [...group.querySelectorAll("button")].filter(visible).map(button => button.innerText),
       ]),
       chart: visible(document.querySelector("#pareto-chart")),
+      chartOnScreen: onScreen(document.querySelector("#pareto-chart h2")),
       points: all("#pareto-chart svg [role=button]").map(point => {
         const label = point.querySelector("text");
         return {
           configurations: point.getAttribute("aria-label"),
           time: visible(label) ? label.textContent : null,
+          onScreen: onScreen(label),
           dashed: [...point.querySelectorAll("circle")].some(marker => getComputedStyle(marker).strokeDasharray !== "none"),
         };
       }),
@@ -57,6 +65,15 @@ function readResults(page) {
       incomplete: visible(document.querySelector("#incomplete")) ? document.querySelector("#incomplete").innerText : null,
     };
   });
+}
+
+async function loadBatch(page, path) {
+  if (path === undefined) await page.reload();
+  else await page.open(path);
+  await page.waitFor(() => {
+    const status = document.querySelector("#status");
+    return status && !status.textContent.startsWith("正在加载");
+  }, "评测批次结果");
 }
 
 function applyLimits(page, budget, elapsed) {
@@ -115,19 +132,65 @@ function checkRealResults(actual, expected) {
   }
 }
 
-async function checkRealBatch(page, path) {
+function verifyRealCoverage(snapshot, { batch, questions, comparable, rounds }) {
+  const models = new Set(comparable.map(({ configuration }) => configuration.model));
+  const firstRoundRecords = rounds[0].configurations.filter(entry => entry.included)
+    .flatMap(entry => entry.observations.flatMap(({ records }) => records.filter(record => record.included)));
+  const coverage = { models: models.size, configurations: comparable.length, questions: questions.length,
+    firstRoundRecords: firstRoundRecords.length };
+  const hasMinimum = !batch.sample && coverage.models >= 2 && coverage.configurations >= 3 &&
+    coverage.questions === 3 && coverage.firstRoundRecords >= 9;
+  assert.ok(hasMinimum, `真实批次至少需要两模型、三个订阅配置、三题九条首轮可比记录。实际覆盖 ${JSON.stringify(coverage)}`);
+  const byModel = new Map();
+  for (const { configuration } of comparable) {
+    assert.equal(configuration.paid, true, `${configuration.name} 应为付费候选配置`);
+    const identity = JSON.stringify([
+      configuration.model, configuration.version, configuration.agent, configuration.channel,
+      configuration.method, configuration.speed, configuration.serviceTier,
+    ]);
+    if (!byModel.has(identity)) byModel.set(identity, new Set());
+    byModel.get(identity).add(configuration.effort);
+  }
+  assert.ok([...byModel.values()].some(efforts => efforts.size >= 2), "真实批次应包含同模型仅调整推理强度的两档配置");
+
+  const includedRounds = new Set(rounds.filter(round => round.included).map(round => round.number));
+  const verified = comparable.map(({ configuration, metrics }) => {
+    // Use the declared scoring records as the oracle, independently of the app's summary.
+    const records = snapshot.runs.filter(run => run.batch === batch.id && run.configuration === configuration.id &&
+      includedRounds.has(run.round) && questions.some(question => question.id === run.question));
+    const questionMeans = questions.map(({ id }) => {
+      const scores = records.filter(run => run.question === id).map(run => run.scoring.score);
+      assert.equal(scores.length, includedRounds.size, `${configuration.name} 的复算记录应覆盖全部纳入轮次`);
+      return scores.reduce((sum, score) => sum + score, 0) / scores.length;
+    });
+    const expected = {
+      effect: questionMeans.reduce((sum, score) => sum + score, 0) / questions.length,
+      costCny: Math.max(...records.map(run => run.estimatedCny)),
+      elapsedSeconds: Math.max(...records.map(run => run.elapsedSeconds)),
+    };
+    assert.deepEqual(metrics, expected, `${configuration.name} 的汇总指标与逐题复算不一致`);
+    return { configuration: configuration.name, metrics: expected };
+  });
+  return { ...coverage, verified };
+}
+
+async function checkRealBatch(page, path, signal) {
   let real;
   await step("真实批次首屏", async () => {
     const delivered = await readFile(path);
-    const { batch, comparable } = evaluateBatch(JSON.parse(delivered));
-    assert.ok(comparable.length > 0, "真实批次应有可比配置");
+    const snapshot = JSON.parse(delivered);
+    const evaluation = evaluateBatch(snapshot);
+    const coverage = verifyRealCoverage(snapshot, evaluation);
+    const { batch, comparable } = evaluation;
     const unrestricted = selectCandidates(comparable);
-    await page.open();
+    await loadBatch(page, "");
     const actual = await readResults(page);
     assert.deepEqual(actual.limits, ["", ""]);
     checkRealResults(actual, unrestricted);
+    assert.equal(actual.chartOnScreen, true, "帕累托图应在首屏可见");
+    assert.ok(actual.points.every(point => point.onScreen), "帕累托图的耗时标注应在首屏可见");
     real = { delivered, batch, comparable, unrestricted };
-    return { batch: batch.id, rows: actual.rows, recommendations: actual.recommendations,
+    return { batch: batch.id, coverage, rows: actual.rows, recommendations: actual.recommendations,
       chartTimes: actual.points.map(point => point.time) };
   });
   const { delivered, batch, comparable, unrestricted } = real;
@@ -181,9 +244,9 @@ async function checkRealBatch(page, path) {
   });
 
   await step("重新导出临时快照并刷新", async () => {
-    await runCommand("python3", [exporter, "--output", path], { timeout: 15_000 });
+    await runCommand("python3", [exporter, "--output", path], { timeout: 15_000, signal });
     assert.ok(delivered.equals(await readFile(path)), "重导结果与交付快照不一致，请核对源表或刷新交付快照");
-    await page.reload();
+    await loadBatch(page);
     const actual = await readResults(page);
     checkRealResults(actual, unrestricted);
     await click(page, "#configuration-rows button");
@@ -214,7 +277,7 @@ async function checkSamples(page, path) {
   const writeSample = value => writeFile(path, JSON.stringify(value));
   await step("A 至 G 样例，区分支配、并列、缺测和免费配置", async () => {
     await writeSample(sample);
-    await page.open(samplePage);
+    await loadBatch(page, samplePage);
     const actual = await readResults(page);
     assert.equal(actual.sample, sampleLabel);
     assert.match(actual.incomplete, /F\s+.*用量凭证缺失/);
@@ -226,7 +289,7 @@ async function checkSamples(page, path) {
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#detail-content li button")]
       .map(button => button.innerText)), ["C", "D"]);
     await click(page, "#configuration-detail header button");
-    return sampleResults(actual, unrestrictedSample);
+    return { ...sampleResults(actual, unrestrictedSample), sample: actual.sample, incomplete: actual.incomplete };
   });
 
   const budgetBoundary = {
@@ -258,6 +321,7 @@ async function checkSamples(page, path) {
   });
 
   await step("样例拒绝无效上限", async () => {
+    const rejected = [];
     for (const invalid of ["0", "-1", "1e309", "abc"]) {
       for (const [field, bounds] of [["budget", [invalid, ""]], ["max-elapsed", ["", invalid]]]) {
         await applyLimits(page, ...bounds);
@@ -268,8 +332,10 @@ async function checkSamples(page, path) {
             document.getElementById(`${id}-error`).innerText : null,
         }), field);
         assert.deepEqual(result, { invalid: "true", focus: field, hint: "请输入大于 0 的有限数值，或清空此项。" });
+        rejected.push({ field, input: invalid, hint: result.hint });
       }
     }
+    return rejected;
   });
 
   await step("样例仅有缺测配置 F", async () => {
@@ -278,20 +344,22 @@ async function checkSamples(page, path) {
       configurations: sample.configurations.filter(({ id }) => id === "F"),
       runs: sample.runs.filter(({ configuration }) => configuration === "F"),
     });
-    await page.reload();
+    await loadBatch(page);
     async function checkMissing() {
       const result = await readResults(page);
-      assert.equal(await page.evaluate(() => document.querySelector("#status").getClientRects().length > 0 &&
-        document.querySelector("#status").innerText), "当前评测无可比数据");
+      const status = await page.evaluate(() => document.querySelector("#status").getClientRects().length > 0 &&
+        document.querySelector("#status").innerText);
+      assert.equal(status, "当前评测无可比数据");
       assert.match(result.incomplete, /F\s+.*用量凭证缺失/);
       assert.deepEqual(result.recommendations, []);
       assert.equal(result.chart, false);
+      return { limits: result.limits, status, incomplete: result.incomplete };
     }
-    await checkMissing();
+    const initial = await checkMissing();
     await applyLimits(page, "0.20", "30");
-    await checkMissing();
+    const applied = await checkMissing();
     await click(page, "#clear-limits");
-    await checkMissing();
+    return { initial, applied, cleared: await checkMissing() };
   });
 
   const invalidScope = structuredClone(sample);
@@ -303,7 +371,7 @@ async function checkSamples(page, path) {
   ]) {
     await step(`样例数据错误 · ${label}`, async () => {
       await fixture();
-      await page.reload();
+      await loadBatch(page);
       const result = await page.evaluate(() => ({
         status: document.querySelector("#status").innerText,
         statusVisible: document.querySelector("#status").getClientRects().length > 0,
@@ -318,7 +386,7 @@ async function checkSamples(page, path) {
   }
 }
 
-async function main() {
+async function main(signal) {
   const temporary = await mkdtemp(join(tmpdir(), "pareto-svg-browser-"));
   const app = join(temporary, "app");
   let server;
@@ -326,11 +394,11 @@ async function main() {
   try {
     await step("启动临时应用与 Chromium", async () => {
       await cp(appSource, app, { recursive: true });
-      server = await serveApp(app);
-      page = await openLocalPage(temporary, server.url);
+      server = await serveApp(app, signal);
+      page = await openLocalPage(temporary, server.url, signal);
       return { url: server.url, chromium: page.product, node: process.version };
     });
-    await checkRealBatch(page, join(app, "data", "real.json"));
+    await checkRealBatch(page, join(app, "data", "real.json"), signal);
     await checkSamples(page, join(app, "data", "verification.json"));
     await step("页面仅请求本机应用", () => {
       assert.deepEqual([...page.blockedRequests], [], "页面尝试请求其他地址");
@@ -342,10 +410,25 @@ async function main() {
   }
 }
 
+const controller = new AbortController();
+const onInterrupt = () => controller.abort({ signal: "SIGINT", exitCode: 130 });
+const onTerminate = () => controller.abort({ signal: "SIGTERM", exitCode: 143 });
+process.once("SIGINT", onInterrupt);
+process.once("SIGTERM", onTerminate);
 try {
-  await main();
+  await main(controller.signal);
+  controller.signal.throwIfAborted();
   log("SVG 离线浏览器验收通过");
 } catch (error) {
-  console.error(new Date().toISOString(), error);
-  process.exitCode = 1;
+  if (controller.signal.aborted) {
+    const { signal, exitCode } = controller.signal.reason;
+    console.error(new Date().toISOString(), `验收中断（${signal}）`);
+    process.exitCode = exitCode;
+  } else {
+    console.error(new Date().toISOString(), error);
+    process.exitCode = 1;
+  }
+} finally {
+  process.off("SIGINT", onInterrupt);
+  process.off("SIGTERM", onTerminate);
 }

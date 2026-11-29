@@ -7,41 +7,53 @@ const timeoutMs = 10_000;
 function start(command, args, stdio) {
   const child = spawn(command, args, { stdio });
   let stderr = "";
-  let failure;
+  let shutdown;
   child.stderr.setEncoding("utf8").on("data", chunk => {
     stderr = (stderr + chunk).slice(-4_000);
   });
-  child.once("error", error => { failure = error; });
-  const closed = new Promise(resolve => child.once("close", (code, signal) => {
-    if (failure) {
-      resolve(new Error(`无法启动 ${command}：${failure.message}`, { cause: failure }));
-    } else {
+  const exited = new Promise(resolve => {
+    child.once("error", error => resolve(new Error(`无法启动 ${command}：${error.message}`, { cause: error })));
+    child.once("exit", (code, signal) => {
       resolve(new Error(`${command} 已退出（${signal ?? code}）${stderr ? "\n" + stderr.trim() : ""}`));
-    }
-  }));
-  async function stop() {
-    if (child.exitCode === null && child.signalCode === null) child.kill();
-    const force = setTimeout(() => child.kill("SIGKILL"), 1_000);
-    await closed;
-    clearTimeout(force);
+    });
+  });
+  function stop() {
+    shutdown ??= (async () => {
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+      const force = setTimeout(() => child.kill("SIGKILL"), 1_000);
+      await exited;
+      clearTimeout(force);
+      for (const stream of child.stdio) stream?.destroy();
+    })();
+    return shutdown;
   }
-  return { child, closed, stop };
+  return { child, exited, stop };
 }
 
-async function waitFor(read, description) {
+function stopOnAbort(signal, childProcess, stop = childProcess.stop) {
+  if (!signal) return;
+  const abort = () => { void stop(); };
+  signal.addEventListener("abort", abort, { once: true });
+  void childProcess.exited.then(() => signal.removeEventListener("abort", abort));
+}
+
+async function waitFor(read, description, signal) {
   const deadline = Date.now() + timeoutMs;
   do {
+    signal?.throwIfAborted();
     const result = await read();
     if (result) return result;
-    await delay(25);
+    await delay(25, undefined, { signal });
   } while (Date.now() < deadline);
   throw new Error(`等待${description}超时`);
 }
 
-export async function serveApp(directory) {
+export async function serveApp(directory, signal) {
+  signal?.throwIfAborted();
   const server = start("python3", [
     "-u", "-m", "http.server", "0", "--bind", "127.0.0.1", "--directory", directory,
   ], ["ignore", "pipe", "pipe"]);
+  stopOnAbort(signal, server);
   const stdout = server.child.stdout.setEncoding("utf8");
   let onOutput;
   let timer;
@@ -55,8 +67,9 @@ export async function serveApp(directory) {
       };
       stdout.on("data", onOutput);
       timer = setTimeout(() => reject(new Error("等待本机服务启动超时")), timeoutMs);
-      void server.closed.then(reject);
+      void server.exited.then(reject);
     });
+    signal?.throwIfAborted();
     return { url, stop: server.stop };
   } catch (error) {
     await server.stop();
@@ -68,7 +81,8 @@ export async function serveApp(directory) {
   }
 }
 
-export async function openLocalPage(directory, url) {
+export async function openLocalPage(directory, url, signal) {
+  signal?.throwIfAborted();
   const executable = process.env.CHROMIUM || "chromium";
   const browser = start(executable, [
     "--headless", "--window-size=1280,900", "--no-first-run", "--no-proxy-server", "--disable-background-networking",
@@ -85,12 +99,13 @@ export async function openLocalPage(directory, url) {
   let nextId = 0;
   let unread = "";
   let disconnected;
+  let shutdown;
 
   function disconnect(error) {
     disconnected ??= error;
     for (const finish of pending.values()) finish(error);
   }
-  void browser.closed.then(disconnect);
+  void browser.exited.then(disconnect);
   commands.on("error", disconnect);
   responses.on("error", disconnect);
 
@@ -143,8 +158,7 @@ export async function openLocalPage(directory, url) {
   async function open(path = "") {
     const { loaderId, errorText } = await send("Page.navigate", { url: new URL(path, url).href });
     if (errorText) throw new Error(errorText);
-    await waitFor(() => loaded.has(loaderId), "页面加载");
-    await waitForResults();
+    await waitFor(() => loaded.has(loaderId), "页面加载", signal);
   }
 
   async function reload() {
@@ -157,27 +171,27 @@ export async function openLocalPage(directory, url) {
     await waitFor(async () => {
       const current = await currentDocument();
       return current !== previous && loaded.has(current);
-    }, "页面刷新");
-    await waitForResults();
+    }, "页面刷新", signal);
   }
 
-  function waitForResults() {
-    return waitFor(() => evaluate(() => {
-      const status = document.querySelector("#status");
-      return status && !status.textContent.startsWith("正在加载");
-    }), "评测批次结果");
+  function waitForPage(condition, description) {
+    return waitFor(() => evaluate(condition), description, signal);
   }
 
-  async function stop() {
-    // Let Chromium stop its subprocesses before removing the profile and sockets.
-    if (!disconnected) {
-      await Promise.race([
-        send("Browser.close", {}, null).then(() => browser.closed).catch(() => {}),
-        delay(1_000, undefined, { ref: false }),
-      ]);
-    }
-    await browser.stop();
+  function stop() {
+    shutdown ??= (async () => {
+      // Let Chromium stop its subprocesses before removing the profile and sockets.
+      if (!disconnected) {
+        await Promise.race([
+          send("Browser.close", {}, null).then(() => browser.exited).catch(() => {}),
+          delay(1_000, undefined, { ref: false }),
+        ]);
+      }
+      await browser.stop();
+    })();
+    return shutdown;
   }
+  stopOnAbort(signal, browser, stop);
 
   try {
     const { product } = await send("Browser.getVersion");
@@ -188,10 +202,11 @@ export async function openLocalPage(directory, url) {
     await send("Network.enable");
     await send("Network.setCacheDisabled", { cacheDisabled: true });
     await send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
-    return { evaluate, open, reload, send, blockedRequests, product, stop };
+    signal?.throwIfAborted();
+    return { evaluate, open, reload, send, waitFor: waitForPage, blockedRequests, product, stop };
   } catch (error) {
     await stop();
-    const exit = await browser.closed;
+    const exit = await browser.exited;
     if (error === exit) throw error;
     throw new Error(`${error.message}\n${exit.message}`, { cause: error });
   }
