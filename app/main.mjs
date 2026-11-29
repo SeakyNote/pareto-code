@@ -1,12 +1,14 @@
 import { evaluateBatch } from "./batch.mjs";
+import { selectCandidates } from "./selection.mjs";
 
 const byId = id => document.getElementById(id);
 const metrics = [
-  { key: "effect", title: "任务效果", label: "任务效果", unit: "分", digits: 2 },
-  { key: "costCny", title: "本次评测单次最高估算费用", label: "费用", unit: "元", digits: 6 },
-  { key: "elapsedSeconds", title: "本次评测单次最长耗时", label: "耗时", unit: "秒", digits: 3 },
+  { key: "effect", title: "任务效果", label: "任务效果", unit: "分", digits: 2, recommendation: "效果最好" },
+  { key: "costCny", title: "本次评测单次最高估算费用", label: "费用", unit: "元", digits: 6, recommendation: "费用最低" },
+  { key: "elapsedSeconds", title: "本次评测单次最长耗时", label: "耗时", unit: "秒", digits: 3, recommendation: "耗时最短" },
 ];
 const metricTitle = ({ title, unit }) => `${title}（${unit}）`;
+const candidateStatuses = { frontier: "前沿", dominated: "被支配", "over-limit": "超限" };
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -37,11 +39,11 @@ function section(title) {
   return node;
 }
 
-function configurationButton(result, configuration) {
+function configurationButton(configuration, openConfiguration) {
   const button = element("button", configuration.name, "config-button");
   button.type = "button";
   button.setAttribute("aria-haspopup", "dialog");
-  button.addEventListener("click", () => openDetail(result, configuration));
+  button.addEventListener("click", () => openConfiguration(configuration));
   return button;
 }
 
@@ -49,7 +51,7 @@ function roundName(round) {
   return round.number === 1 ? "首轮" : `复测第 ${round.number} 轮`;
 }
 
-function renderRound(result, round) {
+function renderRound(result, round, openConfiguration) {
   const details = element("details");
   const summary = element("summary");
   const heading = element("span", roundName(round), "round-heading");
@@ -68,12 +70,74 @@ function renderRound(result, round) {
   const entries = element("ul", undefined, "entry-list");
   for (const entry of round.configurations) {
     const item = element("li");
-    item.append(configurationButton(result, entry.configuration));
+    item.append(configurationButton(entry.configuration, openConfiguration));
     if (entry.reasons.length > 0) item.append(listOf("ul", entry.reasons));
     entries.append(item);
   }
   if (entries.childElementCount > 0) details.append(entries);
   return details;
+}
+
+/** @param {HTMLInputElement} input */
+function validateLimit(input) {
+  const text = input.value.trim();
+  const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+  const value = decimal.test(text) ? Number(text) : NaN;
+  const invalid = text !== "" && (!Number.isFinite(value) || value <= 0);
+  input.setAttribute("aria-invalid", String(invalid));
+  byId(`${input.id}-error`).hidden = !invalid;
+  if (invalid) return null;
+  return text === "" ? undefined : value;
+}
+
+function gateEvidence({ passedCount, recordCount }) {
+  return `${passedCount} 条通过合格门槛，共纳入 ${recordCount} 条记录。`;
+}
+
+function renderRecommendations(recommendations, openConfiguration) {
+  const groups = [];
+  for (const metric of metrics) {
+    const entries = recommendations[metric.key];
+    if (entries.length === 0) continue;
+    const group = section(metric.recommendation);
+    group.append(element("p", displayMetric(entries[0].metrics[metric.key], metric.digits, metric.unit)));
+    const list = element("ul", undefined, "entry-list");
+    for (const entry of entries) {
+      const item = element("li");
+      item.append(configurationButton(entry.configuration, openConfiguration),
+        element("p", gateEvidence(entry), "muted"));
+      list.append(item);
+    }
+    group.append(list);
+    groups.push(group);
+  }
+  byId("recommendation-groups").replaceChildren(...groups);
+  byId("recommendations").hidden = groups.length === 0;
+}
+
+function renderSelection(selection, limits, openConfiguration) {
+  const { rows, recommendations } = selection;
+  const table = byId("configuration-rows");
+  table.replaceChildren();
+  for (const entry of rows) {
+    const row = element("tr");
+    const name = element("th");
+    name.scope = "row";
+    name.append(configurationButton(entry.configuration, openConfiguration));
+    row.append(name, ...metrics.map(({ key, digits }) => element("td", number(entry.metrics[key], digits))),
+      element("td", candidateStatuses[entry.status]));
+    table.append(row);
+  }
+  renderRecommendations(recommendations, openConfiguration);
+
+  const applied = [];
+  if (limits.budgetCny !== undefined) applied.push(`预算 ≤ ${limits.budgetCny} 元`);
+  if (limits.maxElapsedSeconds !== undefined) applied.push(`耗时 ≤ ${limits.maxElapsedSeconds} 秒`);
+  const messages = applied.length > 0 ? [`已应用 ${applied.join("、")}。`] : [];
+  if (rows.length > 0 && rows.every(row => row.status === "over-limit")) {
+    messages.push("当前上限下没有可行候选。请放宽或清空上限。");
+  }
+  byId("selection-status").textContent = messages.join("");
 }
 
 function render(result) {
@@ -83,28 +147,49 @@ function render(result) {
   dates.hidden = false;
 
   const headings = byId("configuration-headings");
-  for (const metric of metrics) {
-    const heading = element("th", metricTitle(metric));
+  for (const title of [...metrics.map(metricTitle), "状态"]) {
+    const heading = element("th", title);
     heading.scope = "col";
     headings.append(heading);
   }
-  for (const entry of result.comparable) {
-    const row = element("tr");
-    const name = element("th");
-    name.scope = "row";
-    name.append(configurationButton(result, entry.configuration));
-    row.append(name, ...metrics.map(({ key, digits }) => element("td", number(entry.metrics[key], digits))));
-    byId("configuration-rows").append(row);
+
+  let selection;
+  const openConfiguration = configuration => openDetail(result, selection, configuration);
+  function applyLimits(limits = {}) {
+    selection = selectCandidates(result.comparable, limits);
+    renderSelection(selection, limits, openConfiguration);
   }
+
+  const form = /** @type {HTMLFormElement} */ (byId("limits-form"));
+  const budget = /** @type {HTMLInputElement} */ (byId("budget"));
+  const maxElapsed = /** @type {HTMLInputElement} */ (byId("max-elapsed"));
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const budgetCny = validateLimit(budget);
+    const maxElapsedSeconds = validateLimit(maxElapsed);
+    if (budgetCny === null || maxElapsedSeconds === null) {
+      const invalid = budgetCny === null ? budget : maxElapsed;
+      invalid.focus();
+      return;
+    }
+    applyLimits({ budgetCny, maxElapsedSeconds });
+  });
+  byId("clear-limits").addEventListener("click", () => {
+    form.reset();
+    validateLimit(budget);
+    validateLimit(maxElapsed);
+    applyLimits();
+  });
+  applyLimits();
 
   for (const { configuration, reasons } of result.incomplete) {
     const item = element("li");
-    item.append(configurationButton(result, configuration), listOf("ul", reasons));
+    item.append(configurationButton(configuration, openConfiguration), listOf("ul", reasons));
     byId("incomplete-entries").append(item);
   }
 
   const rounds = byId("rounds");
-  rounds.append(...result.rounds.map(round => renderRound(result, round)));
+  rounds.append(...result.rounds.map(round => renderRound(result, round, openConfiguration)));
   if (result.unassigned.length > 0) {
     const details = element("details");
     const entries = element("ul", undefined, "entry-list");
@@ -211,24 +296,39 @@ function recordEvidence(result, configuration) {
   return records;
 }
 
-function openDetail(result, configuration) {
-  const dialog = byId("configuration-detail");
+function openDetail(result, selection, configuration) {
+  const dialog = /** @type {HTMLDialogElement} */ (byId("configuration-detail"));
   const detail = byId("detail-content");
-  const entry = result.comparable.find(row => row.configuration.id === configuration.id);
+  const entry = selection.rows.find(row => row.configuration.id === configuration.id);
   const summary = section("汇总指标");
+  const reasons = [];
   if (entry) {
-    summary.append(definitionList(metrics.map(metric => [
+    const values = metrics.map(metric => [
       metricTitle(metric), number(entry.metrics[metric.key], metric.digits),
-    ])));
-    summary.append(element("p", `纳入 ${entry.recordCount} 条记录，${entry.passedCount} 条通过合格门槛。`, "muted"));
+    ]);
+    values.push(["状态", candidateStatuses[entry.status]]);
+    summary.append(definitionList(values), element("p", gateEvidence(entry), "muted"));
+    for (const metric of metrics) {
+      const recommended = selection.recommendations[metric.key];
+      if (!recommended.includes(entry)) continue;
+      const rank = recommended.length > 1 ? "并列第一" : "第一";
+      const value = displayMetric(entry.metrics[metric.key], metric.digits, metric.unit);
+      reasons.push(`${metric.recommendation}。${metric.title} ${value}，在可行前沿中${rank}。${gateEvidence(entry)}`);
+    }
   } else {
-    summary.append(element("p", "此配置首轮有缺项，详见单题记录。"));
+    summary.append(definitionList([["状态", "缺测"]]), element("p", "此配置首轮有缺项，详见单题记录。"));
   }
   summary.append(element("p", [configuration.agent, configuration.model, configuration.version, configuration.effort]
     .filter(value => typeof value === "string").join(" · "), "muted"));
 
   byId("detail-title").textContent = configuration.name;
-  detail.replaceChildren(summary, ...batchEvidence(result), recordEvidence(result, configuration));
+  const sections = [summary];
+  if (reasons.length > 0) {
+    const recommendation = section("推荐理由");
+    recommendation.append(listOf("ul", reasons));
+    sections.push(recommendation);
+  }
+  detail.replaceChildren(...sections, ...batchEvidence(result), recordEvidence(result, configuration));
   dialog.showModal();
   dialog.scrollTop = 0;
 }

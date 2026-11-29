@@ -19,6 +19,35 @@
 
       <p class="notice" id="status" role="status">正在加载评测批次…</p>
       <div id="results" hidden>
+        <section class="panel" aria-labelledby="limits-title">
+          <h2 id="limits-title">单次任务上限</h2>
+          <form id="limits-form">
+            <div class="limit-fields">
+              <div>
+                <label for="budget">单次任务预算（元）</label>
+                <input id="budget" name="budgetCny" type="text" inputmode="decimal" aria-describedby="limits-hint budget-error">
+                <p class="limit-error" id="budget-error" hidden>请输入大于 0 的有限数值，或清空此项。</p>
+              </div>
+              <div>
+                <label for="max-elapsed">最长任务耗时（秒）</label>
+                <input id="max-elapsed" name="maxElapsedSeconds" type="text" inputmode="decimal" aria-describedby="limits-hint max-elapsed-error">
+                <p class="limit-error" id="max-elapsed-error" hidden>请输入大于 0 的有限数值，或清空此项。</p>
+              </div>
+            </div>
+            <p class="muted" id="limits-hint">留空表示该项不限。预算按人民币等价费用比较。</p>
+            <div class="limit-actions">
+              <button class="apply-button" type="submit">应用上限</button>
+              <button class="secondary-button" id="clear-limits" type="button">清空上限</button>
+            </div>
+          </form>
+          <p class="selection-status" id="selection-status" role="status"></p>
+        </section>
+
+        <section class="panel" id="recommendations" aria-labelledby="recommendations-title" hidden>
+          <h2 id="recommendations-title">推荐</h2>
+          <div class="recommendation-groups" id="recommendation-groups"></div>
+        </section>
+
         <section class="panel" id="comparable" aria-labelledby="configurations-title" hidden>
           <h2 id="configurations-title">可比配置</h2>
           <div class="table-scroll" tabindex="0" role="region" aria-labelledby="configurations-title">
@@ -48,7 +77,7 @@
     <dialog id="configuration-detail" aria-labelledby="detail-title">
       <header class="dialog-header">
         <h2 id="detail-title"></h2>
-        <form method="dialog"><button class="close-button" autofocus>关闭</button></form>
+        <form method="dialog"><button class="secondary-button" autofocus>关闭</button></form>
       </header>
       <div class="dialog-content" id="detail-content"></div>
     </dialog>
