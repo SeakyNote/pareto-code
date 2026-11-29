@@ -1,28 +1,34 @@
 import { execFileSync } from "node:child_process";
 import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
-function git(args, env = process.env) {
-  return execFileSync("git", args, { cwd: root, env, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+function git(args, env = process.env, encoding = "utf8") {
+  return execFileSync("git", args, { cwd: root, env, encoding, stdio: ["ignore", "pipe", "inherit"] });
 }
 
 function materializeTree(tree, directory, env) {
   mkdirSync(directory);
-  const entries = git(["ls-tree", "-r", "-z", tree], env).split("\0").filter(Boolean);
-  for (const entry of entries) {
-    const tab = entry.indexOf("\t");
-    const [mode, type, id] = entry.slice(0, tab).split(" ");
-    const destination = join(directory, entry.slice(tab + 1));
-    mkdirSync(dirname(destination), { recursive: true });
+  const prefix = Buffer.from(directory + sep);
+  const entries = git(["ls-tree", "-r", "-z", tree], env, "buffer");
+  for (let offset = 0; offset < entries.length;) {
+    const end = entries.indexOf("\0", offset);
+    const tab = entries.indexOf("\t", offset);
+    const [mode, type, id] = entries.toString("ascii", offset, tab).split(" ");
+    // Git paths and symlink targets are byte sequences on POSIX.
+    const path = entries.subarray(tab + 1, end);
+    offset = end + 1;
+    const destination = Buffer.concat([prefix, path]);
+    const slash = path.lastIndexOf("/");
+    if (slash >= 0) mkdirSync(Buffer.concat([prefix, path.subarray(0, slash)]), { recursive: true });
     if (type === "commit") {
       // A normal checkout leaves submodules unpopulated.
       mkdirSync(destination);
     } else if (mode === "120000") {
-      symlinkSync(git(["cat-file", "blob", id], env), destination);
+      symlinkSync(git(["cat-file", "blob", id], env, "buffer"), destination);
     } else {
       const output = openSync(destination, "wx", mode === "100755" ? 0o755 : 0o644);
       try {

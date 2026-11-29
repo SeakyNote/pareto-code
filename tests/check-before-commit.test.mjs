@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { closeSync, copyFileSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, copyFileSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -75,4 +75,30 @@ test("暂存值", () => equal(value, 1));
   write("README.md", "# 验收记录\n\n    [示例](missing.md)\n\n[结果](target.md#评测结果)\n");
   git("add", "--", "README.md");
   check();
+
+  if (process.platform === "linux") {
+    const prefix = Buffer.from(join(directory, "byte-paths") + "/");
+    const rawName = Buffer.from([0xff]);
+    const rawDirectory = Buffer.concat([prefix, rawName]);
+    mkdirSync(rawDirectory, { recursive: true });
+    writeFileSync(Buffer.concat([prefix, Buffer.from("stage-"), rawName]), "原始字节名");
+    write("byte-paths/stage-�", "UTF-8 文件名");
+    writeFileSync(Buffer.concat([rawDirectory, Buffer.from("/value.txt")]), "链接目标");
+    symlinkSync(Buffer.concat([rawName, Buffer.from("/value.txt")]), join(directory, "byte-paths", "link"));
+    write("byte-paths.test.mjs", `import { equal, deepEqual } from "node:assert/strict";
+import { readFileSync, readlinkSync } from "node:fs";
+import { test } from "node:test";
+test("暂存快照保留文件名与链接目标的原始字节", () => {
+  const rawName = Buffer.from([0xff]);
+  const rawFile = Buffer.concat([Buffer.from("byte-paths/stage-"), rawName]);
+  const rawTarget = Buffer.concat([rawName, Buffer.from("/value.txt")]);
+  equal(readFileSync(rawFile, "utf8"), "原始字节名");
+  equal(readFileSync("byte-paths/stage-�", "utf8"), "UTF-8 文件名");
+  deepEqual(readlinkSync("byte-paths/link", { encoding: "buffer" }), rawTarget);
+  equal(readFileSync("byte-paths/link", "utf8"), "链接目标");
+});
+`);
+    git("add", "--", "byte-paths", "byte-paths.test.mjs");
+    check();
+  }
 });

@@ -68,7 +68,7 @@ function readResults(page) {
 }
 
 async function checkTimeLabelPaint(page) {
-  const selector = "#pareto-chart svg [role=button] > text";
+  const selector = "#pareto-chart svg [role=button] text";
   const labels = await page.evaluate(selector => [...document.querySelectorAll(selector)].map(label => {
     const { left, top, right, bottom } = label.getBoundingClientRect();
     const x = Math.floor(left + scrollX);
@@ -84,11 +84,14 @@ async function checkTimeLabelPaint(page) {
     const capture = () => page.send("Page.captureScreenshot", { format: "png", clip, captureBeyondViewport: false });
     const shown = await capture();
     await page.evaluate((selector, index) => {
-      document.querySelectorAll(selector)[index].style.setProperty("visibility", "hidden", "important");
+      const { style } = document.querySelectorAll(selector)[index];
+      // Keep the outline and layout identical in the comparison image.
+      style.setProperty("fill-opacity", "0", "important");
+      style.setProperty("stroke-opacity", "0", "important");
     }, selector, index);
-    let hidden;
+    let withoutPaint;
     try {
-      hidden = await capture();
+      withoutPaint = await capture();
     } finally {
       await page.evaluate((selector, index, style) => {
         const label = document.querySelectorAll(selector)[index];
@@ -96,7 +99,7 @@ async function checkTimeLabelPaint(page) {
         else label.setAttribute("style", style);
       }, selector, index, style);
     }
-    const painted = await page.evaluate(async (shown, hidden) => {
+    const painted = await page.evaluate(async (shown, withoutPaint) => {
       async function pixels(encoded) {
         const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
         const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
@@ -107,9 +110,9 @@ async function checkTimeLabelPaint(page) {
         bitmap.close();
         return context.getImageData(0, 0, width, height).data;
       }
-      const [normal, withoutLabel] = await Promise.all([pixels(shown), pixels(hidden)]);
-      return normal.some((value, index) => value !== withoutLabel[index]);
-    }, shown.data, hidden.data);
+      const [normal, unpainted] = await Promise.all([pixels(shown), pixels(withoutPaint)]);
+      return normal.some((value, index) => value !== unpainted[index]);
+    }, shown.data, withoutPaint.data);
     assert.ok(painted, `耗时标注「${text}」没有绘制出可见文字`);
   }
 }
