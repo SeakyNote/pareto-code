@@ -1,0 +1,694 @@
+{
+  "batch": {
+    "id": "svg-codex-plus-20261129",
+    "scenario": "SVG 绘图",
+    "source": "本项目自建评测",
+    "dates": [
+      "2026-11-29"
+    ],
+    "rounds": [
+      1
+    ],
+    "protocol": "../pilot/protocol.md",
+    "protocolSha256": "7dbf6d9e084fb6ac2aab490e083d0cb0922722f5544c415214d584919e5b1b0e",
+    "versionNote": "采用 Codex App Server 回显的模型 ID 作为可见版本，上游快照版本未公开。",
+    "comparison": {
+      "channel": "openai",
+      "method": "本机 Codex App Server（stdio），ChatGPT Plus",
+      "speed": "标准",
+      "threadPolicy": "同一空目录的新建临时会话，read-only，无审批。三配置串行，禁用 MCP 和 web search。",
+      "scoringVersion": "svg-quality-v1",
+      "rubric": "../issues/02-quality.md#单题评分",
+      "scoring": {
+        "reviewer": "Codex（同一评分者）",
+        "browser": "Chromium 158.0.8127.88",
+        "procedure": "在离线 Chromium 中以图片渲染，逐题随机编号 A–C。评分依次对照硬性要求。在揭开配置对应前保存各项分数与判分依据。完整返回而门槛未通过记 0 分。",
+        "scoredUtc": "2026-11-29T11:00:22.051+00:00",
+        "unblindedUtc": "2026-11-29T11:00:22.083+00:00",
+        "parts": [
+          {
+            "id": "content",
+            "label": "内容表达",
+            "maximum": 40
+          },
+          {
+            "id": "layout",
+            "label": "布局与可读性",
+            "maximum": 40
+          },
+          {
+            "id": "atmosphere",
+            "label": "视觉细节与氛围",
+            "maximum": 20
+          }
+        ],
+        "tiersPercent": [
+          0,
+          25,
+          50,
+          75,
+          100
+        ]
+      },
+      "timeoutSeconds": 300,
+      "retry": {
+        "maxRetries": 1,
+        "defaultWaitSeconds": 5,
+        "retryAfterMaxSeconds": 60,
+        "rule": "连接中断、超时或临时上游故障可重试。遵守余额内的 Retry-After。订阅额度、权限、参数错误或确定的输出截断停止该配置。"
+      },
+      "cost": "每次按未缓存输入、缓存输入和输出 token 的固定费率估算 credits，推理 token 已含于输出。成功重试合计各次用量，任一次缺用量凭证则费用缺测。按固定参考美元价值和汇率折算，实际额外现金支出单独记录。",
+      "time": "以单调时钟从首次发送 turn/start 计至收到完整返回的 turn/completed，含失败尝试和重试等待。",
+      "pricing": {
+        "ratesPerMillion": {
+          "gpt-6.2-sol": {
+            "uncachedInput": 50,
+            "cachedInput": 2.5,
+            "output": 250
+          },
+          "gpt-6-luna": {
+            "uncachedInput": 2.5,
+            "cachedInput": 0.25,
+            "output": 12.5
+          }
+        },
+        "usdPerCredit": 0.04,
+        "reference": "GPT-6.2 Sol 标准速度同项美元费率 2、0.10、10 分别除以 credits 费率 50、2.5、250。",
+        "ratesSource": "https://learn.chatgpt.com/docs/pricing#token-rates",
+        "ratesDate": "2026-11-29",
+        "cnyPerUsd": 6.7075,
+        "exchangeSource": "https://www.chinamoney.org.cn/english/bmkcpr/index.html?tab=2",
+        "exchangeDate": "2026-11-27",
+        "exchangeDailySource": "https://currencyapi.com/central-bank-exchange-rates/pboc/usd/2026",
+        "cnyPerCredit": 0.2683
+      },
+      "aggregation": "任务效果先按题平均，再将三题等权平均。调用费用和任务耗时分别取纳入记录的单次最高观测值。"
+    }
+  },
+  "configurations": [
+    {
+      "id": "sol-low",
+      "name": "GPT-6.2 Sol low",
+      "agent": "Codex CLI 0.172.0",
+      "model": "gpt-6.2-sol",
+      "version": "gpt-6.2-sol",
+      "effort": "low",
+      "channel": "openai",
+      "method": "本机 Codex App Server（stdio），ChatGPT Plus",
+      "speed": "标准",
+      "serviceTier": "default",
+      "paid": true
+    },
+    {
+      "id": "sol-high",
+      "name": "GPT-6.2 Sol high",
+      "agent": "Codex CLI 0.172.0",
+      "model": "gpt-6.2-sol",
+      "version": "gpt-6.2-sol",
+      "effort": "high",
+      "channel": "openai",
+      "method": "本机 Codex App Server（stdio），ChatGPT Plus",
+      "speed": "标准",
+      "serviceTier": "default",
+      "paid": true
+    },
+    {
+      "id": "luna-low",
+      "name": "GPT-6 Luna low",
+      "agent": "Codex CLI 0.172.0",
+      "model": "gpt-6-luna",
+      "version": "gpt-6-luna",
+      "effort": "low",
+      "channel": "openai",
+      "method": "本机 Codex App Server（stdio），ChatGPT Plus",
+      "speed": "标准",
+      "serviceTier": "default",
+      "paid": true
+    }
+  ],
+  "questions": [
+    {
+      "id": "approval",
+      "title": "中文审批流程图",
+      "prompt": "请生成一张单页静态 SVG 中文审批流程图。节点为「开始」「提交申请」「主管审批」「审批通过」「退回修改」「结束」。箭头从「开始」到「提交申请」，再到「主管审批」。从「主管审批」引出两条分支，标注「通过」的分支指向「审批通过」，随后指向「结束」；标注「不通过」的分支指向「退回修改」，随后回到「提交申请」。请输出 SVG。",
+      "hardRequirements": [
+        "浏览器正常渲染单页静态 SVG。",
+        "六个指定节点可辨认，中文标签与题面一致。",
+        "开始到主管审批的路径、两条带标签的分支、审批通过后结束的路径和退回修改后重新提交的回路均有方向正确的箭头。"
+      ]
+    },
+    {
+      "id": "pelican",
+      "title": "鹈鹕骑自行车",
+      "prompt": "Generate an SVG of a pelican riding a bicycle",
+      "hardRequirements": [
+        "浏览器正常渲染静态 SVG。",
+        "能辨认鹈鹕和自行车。",
+        "能辨认鹈鹕与自行车之间的骑乘关系。"
+      ]
+    },
+    {
+      "id": "cat",
+      "title": "一只猫正在安静地数钞票",
+      "prompt": "一只猫正在安静地数钞票。请输出 SVG。",
+      "hardRequirements": [
+        "浏览器正常渲染静态 SVG。",
+        "能辨认猫、纸钞和数钱动作。"
+      ],
+      "scoringNote": "「安静」按画面氛围评分。"
+    }
+  ],
+  "runs": [
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "approval",
+      "configuration": "sol-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:55:42.578+00:00",
+      "completedUtc": "2026-11-29T10:56:03.147+00:00",
+      "elapsedSeconds": 20.568838977999803,
+      "estimatedCredits": 0.47453,
+      "estimatedCny": 0.127316399,
+      "attempts": [
+        {
+          "number": 1,
+          "file": "runs/approval-sol-low-1.json",
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:55:42.578+00:00",
+          "endedUtc": "2026-11-29T10:56:03.147+00:00",
+          "threadId": "01a226f2-49b6-7bd2-9c7a-9971cc489797",
+          "turnId": "01a226f2-49f3-7241-be0d-6abfd7f15c4a",
+          "tokenUsage": {
+            "totalTokens": 17213,
+            "inputTokens": 16438,
+            "cachedInputTokens": 11392,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 775,
+            "reasoningOutputTokens": 0
+          },
+          "estimatedCredits": 0.47453
+        }
+      ],
+      "rawAnswerFile": "runs/approval-sol-low-1.json",
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          20
+        ],
+        "score": 100,
+        "reason": "审批路径与退回回路完整，两种分支分列并以颜色区分，路径、箭头和标签都易于追踪。",
+        "blindCode": "B",
+        "image": "blind/approval.png"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "approval",
+      "configuration": "sol-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:56:04.245+00:00",
+      "completedUtc": "2026-11-29T10:56:32.123+00:00",
+      "elapsedSeconds": 27.877950149999833,
+      "estimatedCredits": 0.37697,
+      "estimatedCny": 0.101141051,
+      "attempts": [
+        {
+          "number": 1,
+          "file": "runs/approval-sol-high-1.json",
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:56:04.245+00:00",
+          "endedUtc": "2026-11-29T10:56:32.123+00:00",
+          "threadId": "01a226f2-9e74-7e51-9f9d-040ce2193516",
+          "turnId": "01a226f2-9e95-7e70-9e66-7b41f695bffe",
+          "tokenUsage": {
+            "totalTokens": 17601,
+            "inputTokens": 16438,
+            "cachedInputTokens": 15488,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 1163,
+            "reasoningOutputTokens": 334
+          },
+          "estimatedCredits": 0.37697
+        }
+      ],
+      "rawAnswerFile": "runs/approval-sol-high-1.json",
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          15
+        ],
+        "score": 95,
+        "reason": "六个节点与双分支清晰，退回线在右侧独立绕行，起止节点造型一致，状态层次主要由边框与淡色填充表达。",
+        "blindCode": "C",
+        "image": "blind/approval.png"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "approval",
+      "configuration": "luna-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:56:33.237+00:00",
+      "completedUtc": "2026-11-29T10:56:48.126+00:00",
+      "elapsedSeconds": 14.889045219999844,
+      "estimatedCredits": 0.0226465,
+      "estimatedCny": 0.00607605595,
+      "attempts": [
+        {
+          "number": 1,
+          "file": "runs/approval-luna-low-1.json",
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:56:33.237+00:00",
+          "endedUtc": "2026-11-29T10:56:48.126+00:00",
+          "threadId": "01a226f3-0fb5-7db1-ba2a-bfb4afe72139",
+          "turnId": "01a226f3-0fd6-70b3-bf09-9e395c2b50c0",
+          "tokenUsage": {
+            "totalTokens": 14989,
+            "inputTokens": 14398,
+            "cachedInputTokens": 9216,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 591,
+            "reasoningOutputTokens": 0
+          },
+          "estimatedCredits": 0.0226465
+        }
+      ],
+      "rawAnswerFile": "runs/approval-luna-low-1.json",
+      "scoring": {
+        "passed": false,
+        "checks": [
+          true,
+          true,
+          false
+        ],
+        "parts": null,
+        "score": 0,
+        "reason": "六个节点及分支标签可辨认，但「退回修改」错误地指向「结束」，缺少返回「提交申请」的回路。",
+        "blindCode": "A",
+        "image": "blind/approval.png"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "pelican",
+      "configuration": "sol-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T05:42:49.847+00:00",
+      "completedUtc": "2026-11-29T05:43:15.108+00:00",
+      "elapsedSeconds": 25.260982248999426,
+      "estimatedCredits": 0.53403,
+      "estimatedCny": 0.143280249,
+      "attempts": [
+        {
+          "number": 1,
+          "file": "../pilot/sol-low-1.json",
+          "status": "completed",
+          "startedUtc": "2026-11-29T05:42:49.847+00:00",
+          "endedUtc": "2026-11-29T05:43:15.108+00:00",
+          "threadId": "01a225d3-d67a-7941-ad8c-2c1a7d592db6",
+          "turnId": "01a225d3-d6f8-7c81-971f-cecb7b676819",
+          "tokenUsage": {
+            "totalTokens": 17375,
+            "inputTokens": 16343,
+            "cachedInputTokens": 11392,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 1032,
+            "reasoningOutputTokens": 0
+          },
+          "estimatedCredits": 0.53403
+        }
+      ],
+      "rawAnswerFile": "../pilot/sol-low-1.json",
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          15
+        ],
+        "score": 95,
+        "reason": "羽翼搭向车把且脚部贴近踏板，主体轮廓清楚，喉囊与羽翼造型较简略。",
+        "blindCode": "A",
+        "image": "blind/pelican.png"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "pelican",
+      "configuration": "sol-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T05:43:16.503+00:00",
+      "completedUtc": "2026-11-29T05:44:08.340+00:00",
+      "elapsedSeconds": 51.83634892199916,
+      "estimatedCredits": 0.86428,
+      "estimatedCny": 0.231886324,
+      "attempts": [
+        {
+          "number": 1,
+          "file": "../pilot/sol-high-1.json",
+          "status": "completed",
+          "startedUtc": "2026-11-29T05:43:16.503+00:00",
+          "endedUtc": "2026-11-29T05:44:08.340+00:00",
+          "threadId": "01a225d4-3edb-7ec3-927a-637f15c54d86",
+          "turnId": "01a225d4-3f18-7482-825e-4757c38b5aca",
+          "tokenUsage": {
+            "totalTokens": 18696,
+            "inputTokens": 16343,
+            "cachedInputTokens": 11392,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 2353,
+            "reasoningOutputTokens": 350
+          },
+          "estimatedCredits": 0.86428
+        }
+      ],
+      "rawAnswerFile": "../pilot/sol-high-1.json",
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          20
+        ],
+        "score": 100,
+        "reason": "骑姿、车把和踏板的相对位置清楚，辐条、羽翼、喉囊和速度线共同表现踩踏动作。",
+        "blindCode": "B",
+        "image": "blind/pelican.png"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "pelican",
+      "configuration": "luna-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T05:44:09.652+00:00",
+      "completedUtc": "2026-11-29T05:44:33.437+00:00",
+      "elapsedSeconds": 23.78554873200119,
+      "estimatedCredits": 0.0286965,
+      "estimatedCny": 0.00769927095,
+      "attempts": [
+        {
+          "number": 1,
+          "file": "../pilot/luna-low-1.json",
+          "status": "completed",
+          "startedUtc": "2026-11-29T05:44:09.652+00:00",
+          "endedUtc": "2026-11-29T05:44:33.437+00:00",
+          "threadId": "01a225d5-0e72-7ba2-9845-22f75303d4cf",
+          "turnId": "01a225d5-0eb5-78d1-9528-54c863f6a634",
+          "tokenUsage": {
+            "totalTokens": 15397,
+            "inputTokens": 14303,
+            "cachedInputTokens": 9216,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 1094,
+            "reasoningOutputTokens": 0
+          },
+          "estimatedCredits": 0.0286965
+        }
+      ],
+      "rawAnswerFile": "../pilot/luna-low-1.json",
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          30,
+          40,
+          10
+        ],
+        "score": 80,
+        "reason": "鹈鹕和自行车轮廓清楚，双脚靠近车架与踏板，但骑姿偏静态，车轮与车架细节较少。",
+        "blindCode": "C",
+        "image": "blind/pelican.png"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "cat",
+      "configuration": "sol-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:56:49.406+00:00",
+      "completedUtc": "2026-11-29T10:57:27.851+00:00",
+      "elapsedSeconds": 38.44496510599993,
+      "estimatedCredits": 0.67853,
+      "estimatedCny": 0.182049599,
+      "attempts": [
+        {
+          "number": 1,
+          "file": "runs/cat-sol-low-1.json",
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:56:49.406+00:00",
+          "endedUtc": "2026-11-29T10:57:27.851+00:00",
+          "threadId": "01a226f3-4ede-7530-8e4b-e8d3a8dc270e",
+          "turnId": "01a226f3-4efe-7c13-a8b1-a0ccd94d6629",
+          "tokenUsage": {
+            "totalTokens": 17953,
+            "inputTokens": 16343,
+            "cachedInputTokens": 11392,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 1610,
+            "reasoningOutputTokens": 0
+          },
+          "estimatedCredits": 0.67853
+        }
+      ],
+      "rawAnswerFile": "runs/cat-sol-low-1.json",
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          15
+        ],
+        "score": 95,
+        "reason": "猫一爪扶着纸钞堆、另一爪拿起单张，桌面分堆清楚，暖色灯光和闭眼表情营造安静氛围。",
+        "blindCode": "B",
+        "image": "blind/cat.png"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "cat",
+      "configuration": "sol-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:57:29.007+00:00",
+      "completedUtc": "2026-11-29T10:59:15.106+00:00",
+      "elapsedSeconds": 106.09903368799996,
+      "estimatedCredits": 1.54503,
+      "estimatedCny": 0.414531549,
+      "attempts": [
+        {
+          "number": 1,
+          "file": "runs/cat-sol-high-1.json",
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:57:29.007+00:00",
+          "endedUtc": "2026-11-29T10:59:15.106+00:00",
+          "threadId": "01a226f3-e98d-7ff2-be8e-767a53f5f0c0",
+          "turnId": "01a226f3-e9b0-7253-bc07-41b9005b72e7",
+          "tokenUsage": {
+            "totalTokens": 21419,
+            "inputTokens": 16343,
+            "cachedInputTokens": 11392,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 5076,
+            "reasoningOutputTokens": 582
+          },
+          "estimatedCredits": 1.54503
+        }
+      ],
+      "rawAnswerFile": "runs/cat-sol-high-1.json",
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          20
+        ],
+        "score": 100,
+        "reason": "猫一爪按住一叠钞票、另一爪拈起单张，钞票、灯光与月窗细节共同表现安静的清点场景。",
+        "blindCode": "C",
+        "image": "blind/cat.png"
+      },
+      "missing": []
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "cat",
+      "configuration": "luna-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:59:16.255+00:00",
+      "completedUtc": "2026-11-29T10:59:39.986+00:00",
+      "elapsedSeconds": 23.73049799799992,
+      "estimatedCredits": 0.019105,
+      "estimatedCny": 0.0051258715,
+      "attempts": [
+        {
+          "number": 1,
+          "file": "runs/cat-luna-low-1.json",
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:59:16.255+00:00",
+          "endedUtc": "2026-11-29T10:59:39.986+00:00",
+          "threadId": "01a226f5-8c81-7ea0-8842-aefb3968e2d3",
+          "turnId": "01a226f5-8ca0-7643-bac0-e7b716962057",
+          "tokenUsage": {
+            "totalTokens": 15390,
+            "inputTokens": 14303,
+            "cachedInputTokens": 13440,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 1087,
+            "reasoningOutputTokens": 0
+          },
+          "estimatedCredits": 0.019105
+        }
+      ],
+      "rawAnswerFile": "runs/cat-luna-low-1.json",
+      "scoring": {
+        "passed": false,
+        "checks": [
+          true,
+          false
+        ],
+        "parts": null,
+        "score": 0,
+        "reason": "猫和两张纸钞可辨认，但抬起的前爪未接触或清点纸钞，画面未能清楚表现数钱动作。",
+        "blindCode": "A",
+        "image": "blind/cat.png"
+      },
+      "missing": []
+    }
+  ],
+  "investment": {
+    "dataPreparation": [
+      {
+        "date": "2026-11-29",
+        "activity": "CodexRadar 数据核验",
+        "approxSeconds": 127,
+        "evidence": "../issues/09-codexradar-evidence.md#answer",
+        "actualExtraCashCny": 0
+      },
+      {
+        "date": "2026-11-29",
+        "activity": "OpenRouter 可行性研究",
+        "approxSeconds": 540,
+        "evidence": "../issues/10-self-eval-feasibility.md#answer",
+        "actualExtraCashCny": 0
+      },
+      {
+        "date": "2026-11-29",
+        "activity": "预检、鹈鹕题试跑、盲评与整理",
+        "approxSeconds": 1020,
+        "evidence": "../issues/11-pilot-self-eval.md#投入与继续决定",
+        "actualExtraCashCny": 0
+      },
+      {
+        "date": "2026-11-29",
+        "activity": "早先补跑、盲评与评测源表首次整理",
+        "approxSeconds": 540,
+        "evidence": "excluded-collection.json",
+        "actualExtraCashCny": 0
+      },
+      {
+        "date": "2026-11-29",
+        "activity": "本次证据复核、补跑、统一盲评及归档",
+        "approxSeconds": 780,
+        "startedUtc": "2026-11-29T10:53:14+00:00",
+        "recordedThroughUtc": "2026-11-29T11:05:25+00:00",
+        "evidence": "README.md#取证与投入",
+        "actualExtraCashCny": 0,
+        "supportingEvidence": [
+          "preflight.json",
+          "postflight.json",
+          "blind/approval.png",
+          "blind/pelican.png",
+          "blind/cat.png"
+        ]
+      }
+    ],
+    "dataPreparationApproxSeconds": 3007,
+    "dataPreparationLimitSeconds": 14400,
+    "actualExtraCashCny": 0,
+    "actualExtraCashLimitCny": 100,
+    "usageEvidence": [
+      "../pilot/account-checks.json",
+      "preflight.json",
+      "postflight.json"
+    ],
+    "attemptsWithOriginalEvidence": {
+      "count": 9,
+      "uncachedInputTokens": 36932,
+      "cachedInputTokens": 104320,
+      "outputTokens": 14781,
+      "estimatedCredits": 4.543818,
+      "estimatedCny": 1.2191063694
+    },
+    "excludedEarlierAttempts": {
+      "count": 6,
+      "aggregateEvidence": "excluded-collection.json",
+      "uncachedInputTokens": 60099,
+      "cachedInputTokens": 34176,
+      "outputTokens": 10881,
+      "estimatedCredits": 3.8966275,
+      "estimatedCny": 1.04546515825
+    },
+    "allAttempts": {
+      "count": 15,
+      "uncachedInputTokens": 97031,
+      "cachedInputTokens": 138496,
+      "outputTokens": 25662,
+      "estimatedCredits": 8.4404455,
+      "estimatedCny": 2.26457152765,
+      "note": "含早先未纳入比较的六次用量汇总。它们的逐次原始凭证缺失，历史用量合计来自当时小结。"
+    }
+  }
+}

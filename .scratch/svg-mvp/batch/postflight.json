@@ -1,0 +1,27 @@
+{
+  "observed_utc": "2026-11-29T10:59:39.986+00:00",
+  "rate_limit": {
+    "limitId": "codex",
+    "limitName": null,
+    "normalModelSlug": null,
+    "primary": {
+      "usedPercent": 24,
+      "windowDurationMins": 300,
+      "resetsAt": 1795966240
+    },
+    "secondary": {
+      "usedPercent": 19,
+      "windowDurationMins": 10080,
+      "resetsAt": 1796523818
+    },
+    "credits": {
+      "hasCredits": false,
+      "unlimited": false,
+      "balance": "0"
+    },
+    "individualLimit": null,
+    "spendControlReached": false,
+    "planType": "plus",
+    "rateLimitReachedType": null
+  }
+}
