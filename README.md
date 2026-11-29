@@ -13,6 +13,8 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory .
 
 汇总口径核对样例包含首轮、完整复测和有缺测的复测。用 <http://127.0.0.1:8000/?data=verification> 打开，页首显示「核对样例 · 假设数据」。
 
+真实批次的演示输入、逐项结果及原始证据见[离线验收与演示记录](.scratch/svg-mvp/acceptance.md)。
+
 ## 更新真实评测快照
 
 在仓库根目录用 Python 3 运行以下命令。
