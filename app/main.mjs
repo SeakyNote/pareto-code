@@ -1,4 +1,5 @@
 import { evaluateBatch } from "./batch.mjs";
+import { renderParetoChart } from "./pareto-chart.mjs";
 import { selectCandidates } from "./selection.mjs";
 
 const byId = id => document.getElementById(id);
@@ -45,6 +46,29 @@ function configurationButton(configuration, openConfiguration) {
   button.setAttribute("aria-haspopup", "dialog");
   button.addEventListener("click", () => openConfiguration(configuration));
   return button;
+}
+
+function openChartPoint(entries, openConfiguration) {
+  if (entries.length === 1) {
+    openConfiguration(entries[0].configuration);
+    return;
+  }
+
+  const title = "同一图点的候选配置";
+  const list = element("ul", undefined, "entry-list");
+  for (const { configuration, metrics, status } of entries) {
+    const item = element("li");
+    const button = configurationButton(configuration, selected => {
+      openConfiguration(selected, () => {
+        showDetail(title, [list]);
+        button.focus();
+      });
+    });
+    const elapsed = formatMetric("elapsedSeconds", metrics.elapsedSeconds);
+    item.append(button, element("p", `${elapsed} · ${candidateStatuses[status]}`, "muted"));
+    list.append(item);
+  }
+  showDetail(title, [list]);
 }
 
 function roundName(round) {
@@ -117,6 +141,12 @@ function renderRecommendations(recommendations, openConfiguration) {
 
 function renderSelection(selection, limits, openConfiguration) {
   const { rows, recommendations } = selection;
+  const feasible = rows.filter(row => row.status !== "over-limit");
+  renderParetoChart(byId("pareto-chart"), feasible, {
+    formatMetric,
+    statuses: candidateStatuses,
+    openPoint: entries => openChartPoint(entries, openConfiguration),
+  });
   const table = byId("configuration-rows");
   table.replaceChildren();
   for (const entry of rows) {
@@ -134,7 +164,7 @@ function renderSelection(selection, limits, openConfiguration) {
   if (limits.budgetCny !== undefined) applied.push(`预算 ≤ ${limits.budgetCny} 元`);
   if (limits.maxElapsedSeconds !== undefined) applied.push(`耗时 ≤ ${limits.maxElapsedSeconds} 秒`);
   const messages = applied.length > 0 ? [`已应用 ${applied.join("、")}。`] : [];
-  if (rows.length > 0 && rows.every(row => row.status === "over-limit")) {
+  if (rows.length > 0 && feasible.length === 0) {
     messages.push("当前上限下没有可行候选。请放宽或清空上限。");
   }
   byId("selection-status").textContent = messages.join("");
@@ -154,7 +184,7 @@ function render(result) {
   }
 
   let selection;
-  const openConfiguration = configuration => openDetail(result, selection, configuration);
+  const openConfiguration = (configuration, returnToPoint) => openDetail(result, selection, configuration, returnToPoint);
   function applyLimits(limits = {}) {
     selection = selectCandidates(result.comparable, limits);
     renderSelection(selection, limits, openConfiguration);
@@ -180,6 +210,7 @@ function render(result) {
     validateLimit(maxElapsed);
     applyLimits();
   });
+  byId("results").hidden = false;
   applyLimits();
 
   for (const { configuration, reasons } of result.incomplete) {
@@ -210,7 +241,6 @@ function render(result) {
   byId("comparable").hidden = result.comparable.length === 0;
   byId("status").hidden = result.comparable.length > 0;
   byId("status").textContent = "当前评测无可比数据";
-  byId("results").hidden = false;
 }
 
 function batchEvidence({ batch, questions }) {
@@ -260,6 +290,11 @@ function displayMetric(value, digits, unit) {
   return Number.isFinite(value) && value >= 0 ? `${number(value, digits)} ${unit}` : "缺测";
 }
 
+function formatMetric(key, value, withUnit = true) {
+  const { digits, unit } = metrics.find(metric => metric.key === key);
+  return withUnit ? displayMetric(value, digits, unit) : number(value, digits);
+}
+
 function renderObservation({ question, records, reasons }) {
   const item = element("li");
   item.append(element("h4", question.title));
@@ -296,9 +331,16 @@ function recordEvidence(result, configuration) {
   return records;
 }
 
-function openDetail(result, selection, configuration) {
+function showDetail(title, contents) {
   const dialog = /** @type {HTMLDialogElement} */ (byId("configuration-detail"));
-  const detail = byId("detail-content");
+  byId("detail-title").textContent = title;
+  byId("detail-content").replaceChildren(...contents);
+  if (dialog.open) dialog.querySelector("button").focus();
+  else dialog.showModal();
+  dialog.scrollTop = 0;
+}
+
+function openDetail(result, selection, configuration, returnToPoint) {
   const entry = selection.rows.find(row => row.configuration.id === configuration.id);
   const summary = section("汇总指标");
   const reasons = [];
@@ -321,16 +363,31 @@ function openDetail(result, selection, configuration) {
   summary.append(element("p", [configuration.agent, configuration.model, configuration.version, configuration.effort]
     .filter(value => typeof value === "string").join(" · "), "muted"));
 
-  byId("detail-title").textContent = configuration.name;
+  const evidence = batchEvidence(result);
+  const [source] = evidence;
+  source.tabIndex = -1;
+  const entryButton = element("button", "查看批次来源与比较口径", "config-button");
+  entryButton.type = "button";
+  entryButton.addEventListener("click", () => {
+    source.focus({ preventScroll: true });
+    source.scrollIntoView({ block: "start" });
+  });
+  summary.append(entryButton);
+
   const sections = [summary];
   if (reasons.length > 0) {
     const recommendation = section("推荐理由");
     recommendation.append(listOf("ul", reasons));
     sections.push(recommendation);
   }
-  detail.replaceChildren(...sections, ...batchEvidence(result), recordEvidence(result, configuration));
-  dialog.showModal();
-  dialog.scrollTop = 0;
+  const contents = [...sections, ...evidence, recordEvidence(result, configuration)];
+  if (returnToPoint) {
+    const back = element("button", "返回图点配置列表", "secondary-button chart-back");
+    back.type = "button";
+    back.addEventListener("click", returnToPoint);
+    contents.unshift(back);
+  }
+  showDetail(configuration.name, contents);
 }
 
 async function loadSnapshot() {

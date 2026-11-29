@@ -43,6 +43,16 @@
           <p class="selection-status" id="selection-status" role="status"></p>
         </section>
 
+        <section class="panel" id="pareto-chart" aria-labelledby="pareto-title" hidden>
+          <h2 id="pareto-title">帕累托图</h2>
+          <svg class="pareto-plot" role="group" aria-label="可行候选的费用、效果和耗时" aria-describedby="pareto-caption"></svg>
+          <ul class="chart-legend">
+            <li><span class="legend-marker" aria-hidden="true"></span>前沿</li>
+            <li><span class="legend-marker dominated" aria-hidden="true"></span>被支配</li>
+          </ul>
+          <p class="chart-caption muted" id="pareto-caption">点旁秒数为本次评测单次最长耗时。点击图点查看配置。</p>
+        </section>
+
         <section class="panel" id="recommendations" aria-labelledby="recommendations-title" hidden>
           <h2 id="recommendations-title">推荐</h2>
           <div class="recommendation-groups" id="recommendation-groups"></div>

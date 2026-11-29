@@ -7,6 +7,7 @@
   --line: #d9e2ec;
   --surface: #fff;
   --accent: #08605e;
+  --frontier-fill: #e0f3ef;
 }
 
 * { box-sizing: border-box; }
@@ -97,6 +98,48 @@ p + p { margin-top: .55rem; }
 .recommendation-groups section > p { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .recommendation-groups .entry-list p { font-size: .875rem; }
 
+.pareto-plot {
+  display: block;
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.chart-axes { fill: var(--muted); }
+.chart-axis-title { fill: #334860; font-weight: 650; }
+.chart-grid { stroke: var(--line); }
+.chart-axis-line { fill: none; stroke: #8c9cad; }
+.chart-point { cursor: pointer; }
+.chart-point text { fill: #17283c; font-weight: 650; }
+.chart-marker { fill: var(--frontier-fill); stroke: var(--accent); stroke-width: 2; }
+.chart-marker.dominated { fill: var(--surface); stroke: var(--muted); stroke-dasharray: 3 2; }
+.chart-connector { stroke: #8c9cad; pointer-events: none; }
+.chart-anchor { fill: var(--muted); pointer-events: none; }
+.chart-point:hover text, .chart-point:focus-visible text {
+  fill: var(--accent);
+  text-decoration: underline;
+}
+.chart-point:focus-visible { outline: 2px solid #137875; outline-offset: 4px; }
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1.25rem;
+  margin: .4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.chart-legend li { display: flex; align-items: center; gap: .4rem; }
+.legend-marker {
+  width: .85rem;
+  height: .85rem;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--frontier-fill);
+}
+.legend-marker.dominated { border: 2px dashed var(--muted); background: var(--surface); }
+.chart-caption { margin-top: .3rem; font-size: .875rem; }
+
 .table-scroll { overflow-x: auto; }
 table { width: 100%; min-width: 36rem; border-collapse: collapse; }
 th, td { padding: .75rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
@@ -136,6 +179,7 @@ details > :last-child:not(summary) { margin-bottom: .65rem; }
 dialog {
   width: min(46rem, 100% - 1rem);
   max-height: 90vh;
+  scroll-padding-top: 4.5rem;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: .85rem;
@@ -153,6 +197,7 @@ dialog::backdrop { background: rgb(17 32 50 / 58%); }
   border-bottom: 1px solid var(--line);
 }
 .dialog-content { padding: 1.25rem; }
+.chart-back { margin-bottom: .85rem; }
 .dialog-content > section + section { margin-top: 1.35rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 dl { display: grid; gap: .4rem .85rem; grid-template-columns: auto minmax(0, 1fr); margin: .55rem 0; }
 dt { color: var(--muted); }
