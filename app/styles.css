@@ -204,6 +204,12 @@ dt { color: var(--muted); }
 dd { margin: 0; overflow-wrap: anywhere; }
 .record-values { color: var(--muted); }
 .record-list p { margin-top: .35rem; }
+.raw-answer {
+  max-height: 20rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
 
 @media (max-width: 38rem) {
   .limit-fields, .recommendation-groups { grid-template-columns: 1fr; }

@@ -252,12 +252,16 @@ function batchEvidence({ batch, questions }) {
     ["批次标识", batch.id],
     ["评测日期", batch.dates.join("、")],
   ]));
+  if (batch.sourceFile) source.append(definitionList([["评测源表", batch.sourceFile]]));
+  if (batch.protocol) source.append(definitionList([["评测协议文件", batch.protocol]]));
+  if (batch.versionNote) source.append(element("p", batch.versionNote, "muted"));
 
   const tasks = section("题目");
   for (const question of questions) {
     const details = element("details");
     details.append(element("summary", question.title), element("p", question.prompt),
       element("h4", "硬性要求"), listOf("ol", question.hardRequirements));
+    if (question.scoringNote) details.append(element("p", question.scoringNote));
     tasks.append(details);
   }
 
@@ -276,8 +280,8 @@ function batchEvidence({ batch, questions }) {
     definitionList([
       ["渠道、调用方式和速度", [comparison.channel, comparison.method, comparison.speed].join(" · ")],
       ["超时与重试", `超时 ${comparison.timeoutSeconds} 秒，最多重试 ${comparison.retry.maxRetries} 次。${comparison.retry.rule}`],
-      ["费用", "各次尝试的 token 按批次费率估算 credits，合计后按固定参考美元价值和汇率折算人民币。"],
-      ["耗时", "以单调时钟计量从任务首次发起到完整结果返回的时间，包含重试等待。"],
+      ["费用", comparison.costNote ?? "各次尝试的 token 按批次费率估算 credits，合计后按固定参考美元价值和汇率折算人民币。"],
+      ["耗时", comparison.timeNote ?? "以单调时钟计量从任务首次发起到完整结果返回的时间，包含重试等待。"],
       ["费率依据", `${pricing.ratesSource}（${pricing.ratesDate}）`],
       ["参考美元价值", `${pricing.usdPerCredit} 美元／credit。${pricing.reference}`],
       ["人民币汇率", `1 美元 = ${pricing.cnyPerUsd} 元。${pricing.exchangeSource}（${pricing.exchangeDate}）`],
@@ -295,7 +299,58 @@ function formatMetric(key, value, withUnit = true) {
   return withUnit ? displayMetric(value, digits, unit) : number(value, digits);
 }
 
-function renderObservation({ question, records, reasons }) {
+function renderAttempt(attempt, index) {
+  const details = element("details");
+  const fields = [
+    ["凭证文件", attempt.file], ["补录凭证", attempt.evidence], ["状态", attempt.status],
+    ["线程标识", attempt.threadId], ["轮次标识", attempt.turnId],
+    ["发起时间（UTC）", attempt.startedUtc], ["结束时间（UTC）", attempt.endedUtc],
+  ].filter(([, value]) => typeof value === "string" && value);
+  const usage = attempt.tokenUsage;
+  fields.push(
+    ["未缓存输入 token", usage ? displayMetric(usage.inputTokens - usage.cachedInputTokens, 0, "个") : "缺测"],
+    ["缓存输入 token", displayMetric(usage?.cachedInputTokens, 0, "个")],
+    ["输出 token", displayMetric(usage?.outputTokens, 0, "个")],
+    ["估算用量", displayMetric(attempt.estimatedCredits, 9, "credits")],
+  );
+  details.append(element("summary", `第 ${attempt.number ?? index + 1} 次尝试与用量凭证`), definitionList(fields));
+  return details;
+}
+
+function renderRunEvidence(run, question, rubric) {
+  const details = element("details");
+  details.append(element("summary", "评分与取证"));
+  const fields = [["估算用量", displayMetric(run.estimatedCredits, 9, "credits")]];
+  if (run.rawAnswerFile) fields.push(["原始产出文件", run.rawAnswerFile]);
+  if (run.rawAnswerEvidence) fields.push(["原始产出补录凭证", run.rawAnswerEvidence]);
+  const { scoring } = run;
+  if (typeof scoring?.passed === "boolean") fields.push(["合格门槛", scoring.passed ? "通过" : "未通过"]);
+  if (scoring?.blindCode) fields.push(["盲评编号", scoring.blindCode]);
+  if (scoring?.image) fields.push(["盲评图文件", scoring.image]);
+  details.append(definitionList(fields));
+  if (Array.isArray(scoring?.checks)) {
+    details.append(listOf("ol", question.hardRequirements.map((requirement, index) => {
+      const check = scoring.checks[index];
+      const status = check === true ? "通过" : check === false ? "未通过" : "缺测";
+      return `${requirement}（${status}）`;
+    })));
+  }
+  if (Array.isArray(scoring?.parts)) {
+    details.append(listOf("ul", rubric.parts.map(({ label, maximum }, index) =>
+      `${label} ${displayMetric(scoring.parts[index], 0, "分")}／${maximum} 分`)));
+  }
+  if (Array.isArray(run.attempts)) {
+    details.append(...run.attempts.filter(attempt => attempt && typeof attempt === "object").map(renderAttempt));
+  }
+  if (typeof run.rawAnswer === "string" && run.rawAnswer) {
+    const answer = element("details");
+    answer.append(element("summary", "查看原始产出"), element("pre", run.rawAnswer, "raw-answer"));
+    details.append(answer);
+  }
+  return details;
+}
+
+function renderObservation({ question, records, reasons }, rubric) {
   const item = element("li");
   item.append(element("h4", question.title));
   if (reasons.length > 0) item.append(listOf("ul", reasons));
@@ -306,6 +361,7 @@ function renderObservation({ question, records, reasons }) {
     values.unshift(reason || (included ? "纳入汇总" : "未纳入汇总"));
     item.append(element("p", values.join(" · "), "record-values"));
     if (typeof run.scoring?.reason === "string") item.append(element("p", run.scoring.reason));
+    item.append(renderRunEvidence(run, question, rubric));
   }
   return item;
 }
@@ -324,7 +380,8 @@ function recordEvidence(result, configuration) {
       details.append(element("p", "本轮有参与比较的配置缺测，整轮记录暂未纳入汇总。", "muted"));
     }
     const observations = element("ul", undefined, "record-list");
-    observations.append(...entry.observations.map(renderObservation));
+    observations.append(...entry.observations.map(observation =>
+      renderObservation(observation, result.batch.comparison.scoring)));
     details.append(observations);
     records.append(details);
   }
@@ -391,9 +448,11 @@ function openDetail(result, selection, configuration, returnToPoint) {
 }
 
 async function loadSnapshot() {
+  const useVerification = new URLSearchParams(location.search).get("data") === "verification";
+  const path = useVerification ? "./data/verification.json" : "./data/real.json";
   let response;
   try {
-    response = await fetch("./data/verification.json");
+    response = await fetch(path, { cache: "no-store" });
   } catch {
     throw new Error("无法加载评测批次文件。");
   }

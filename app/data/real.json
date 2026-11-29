@@ -1,0 +1,641 @@
+{
+  "batch": {
+    "id": "svg-codex-plus-20261129",
+    "scenario": "SVG 绘图",
+    "source": "本项目自建评测",
+    "dates": [
+      "2026-11-29"
+    ],
+    "rounds": [
+      1
+    ],
+    "protocol": "../pilot/protocol.md",
+    "protocolSha256": "7dbf6d9e084fb6ac2aab490e083d0cb0922722f5544c415214d584919e5b1b0e",
+    "versionNote": "采用 Codex App Server 回显的模型 ID 作为可见版本，上游快照版本未公开。",
+    "comparison": {
+      "channel": "openai",
+      "method": "本机 Codex App Server（stdio），ChatGPT Plus",
+      "speed": "标准",
+      "threadPolicy": "同一空目录的新建临时会话，read-only，无审批。三配置串行，禁用 MCP 和 web search。",
+      "scoringVersion": "svg-quality-v1",
+      "rubric": "../issues/02-quality.md#单题评分",
+      "scoring": {
+        "reviewer": "Codex（同一评分者）",
+        "browser": "Chromium 158.0.8127.88",
+        "procedure": "在离线 Chromium 中以图片渲染，逐题随机编号 A–C。评分依次对照硬性要求。在揭开配置对应前保存各项分数与判分依据。完整返回而门槛未通过记 0 分。",
+        "scoredUtc": "2026-11-29T11:00:22.051+00:00",
+        "unblindedUtc": "2026-11-29T11:00:22.083+00:00",
+        "parts": [
+          {
+            "id": "content",
+            "label": "内容表达",
+            "maximum": 40
+          },
+          {
+            "id": "layout",
+            "label": "布局与可读性",
+            "maximum": 40
+          },
+          {
+            "id": "atmosphere",
+            "label": "视觉细节与氛围",
+            "maximum": 20
+          }
+        ],
+        "tiersPercent": [
+          0,
+          25,
+          50,
+          75,
+          100
+        ]
+      },
+      "timeoutSeconds": 300,
+      "retry": {
+        "maxRetries": 1,
+        "defaultWaitSeconds": 5,
+        "retryAfterMaxSeconds": 60,
+        "rule": "连接中断、超时或临时上游故障可重试。遵守余额内的 Retry-After。订阅额度、权限、参数错误或确定的输出截断停止该配置。"
+      },
+      "cost": "credits-cny",
+      "time": "first-start-to-complete",
+      "pricing": {
+        "ratesPerMillion": {
+          "gpt-6.2-sol": {
+            "uncachedInput": 50,
+            "cachedInput": 2.5,
+            "output": 250
+          },
+          "gpt-6-luna": {
+            "uncachedInput": 2.5,
+            "cachedInput": 0.25,
+            "output": 12.5
+          }
+        },
+        "usdPerCredit": 0.04,
+        "reference": "GPT-6.2 Sol 标准速度同项美元费率 2、0.10、10 分别除以 credits 费率 50、2.5、250。",
+        "ratesSource": "https://learn.chatgpt.com/docs/pricing#token-rates",
+        "ratesDate": "2026-11-29",
+        "cnyPerUsd": 6.7075,
+        "exchangeSource": "https://www.chinamoney.org.cn/english/bmkcpr/index.html?tab=2",
+        "exchangeDate": "2026-11-27",
+        "exchangeDailySource": "https://currencyapi.com/central-bank-exchange-rates/pboc/usd/2026",
+        "cnyPerCredit": 0.2683
+      },
+      "aggregation": "任务效果先按题平均，再将三题等权平均。调用费用和任务耗时分别取纳入记录的单次最高观测值。",
+      "costNote": "每次按未缓存输入、缓存输入和输出 token 的固定费率估算 credits，推理 token 已含于输出。成功重试合计各次用量，任一次缺用量凭证则费用缺测。按固定参考美元价值和汇率折算，实际额外现金支出单独记录。",
+      "timeNote": "以单调时钟从首次发送 turn/start 计至收到完整返回的 turn/completed，含失败尝试和重试等待。"
+    },
+    "sourceFile": ".scratch/svg-mvp/batch/source.json"
+  },
+  "configurations": [
+    {
+      "id": "sol-low",
+      "name": "GPT-6.2 Sol low",
+      "agent": "Codex CLI 0.172.0",
+      "model": "gpt-6.2-sol",
+      "version": "gpt-6.2-sol",
+      "effort": "low",
+      "channel": "openai",
+      "method": "本机 Codex App Server（stdio），ChatGPT Plus",
+      "speed": "标准",
+      "serviceTier": "default",
+      "paid": true
+    },
+    {
+      "id": "sol-high",
+      "name": "GPT-6.2 Sol high",
+      "agent": "Codex CLI 0.172.0",
+      "model": "gpt-6.2-sol",
+      "version": "gpt-6.2-sol",
+      "effort": "high",
+      "channel": "openai",
+      "method": "本机 Codex App Server（stdio），ChatGPT Plus",
+      "speed": "标准",
+      "serviceTier": "default",
+      "paid": true
+    },
+    {
+      "id": "luna-low",
+      "name": "GPT-6 Luna low",
+      "agent": "Codex CLI 0.172.0",
+      "model": "gpt-6-luna",
+      "version": "gpt-6-luna",
+      "effort": "low",
+      "channel": "openai",
+      "method": "本机 Codex App Server（stdio），ChatGPT Plus",
+      "speed": "标准",
+      "serviceTier": "default",
+      "paid": true
+    }
+  ],
+  "questions": [
+    {
+      "id": "approval",
+      "title": "中文审批流程图",
+      "prompt": "请生成一张单页静态 SVG 中文审批流程图。节点为「开始」「提交申请」「主管审批」「审批通过」「退回修改」「结束」。箭头从「开始」到「提交申请」，再到「主管审批」。从「主管审批」引出两条分支，标注「通过」的分支指向「审批通过」，随后指向「结束」；标注「不通过」的分支指向「退回修改」，随后回到「提交申请」。请输出 SVG。",
+      "hardRequirements": [
+        "浏览器正常渲染单页静态 SVG。",
+        "六个指定节点可辨认，中文标签与题面一致。",
+        "开始到主管审批的路径、两条带标签的分支、审批通过后结束的路径和退回修改后重新提交的回路均有方向正确的箭头。"
+      ]
+    },
+    {
+      "id": "pelican",
+      "title": "鹈鹕骑自行车",
+      "prompt": "Generate an SVG of a pelican riding a bicycle",
+      "hardRequirements": [
+        "浏览器正常渲染静态 SVG。",
+        "能辨认鹈鹕和自行车。",
+        "能辨认鹈鹕与自行车之间的骑乘关系。"
+      ]
+    },
+    {
+      "id": "cat",
+      "title": "一只猫正在安静地数钞票",
+      "prompt": "一只猫正在安静地数钞票。请输出 SVG。",
+      "hardRequirements": [
+        "浏览器正常渲染静态 SVG。",
+        "能辨认猫、纸钞和数钱动作。"
+      ],
+      "scoringNote": "「安静」按画面氛围评分。"
+    }
+  ],
+  "runs": [
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "approval",
+      "configuration": "sol-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:55:42.578+00:00",
+      "completedUtc": "2026-11-29T10:56:03.147+00:00",
+      "elapsedSeconds": 20.568838977999803,
+      "estimatedCredits": 0.47453,
+      "estimatedCny": 0.127316399,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:55:42.578+00:00",
+          "endedUtc": "2026-11-29T10:56:03.147+00:00",
+          "taskElapsedSeconds": 20.568838977999803,
+          "threadId": "01a226f2-49b6-7bd2-9c7a-9971cc489797",
+          "turnId": "01a226f2-49f3-7241-be0d-6abfd7f15c4a",
+          "tokenUsage": {
+            "totalTokens": 17213,
+            "inputTokens": 16438,
+            "cachedInputTokens": 11392,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 775,
+            "reasoningOutputTokens": 0
+          },
+          "retryable": false,
+          "file": "runs/approval-sol-low-1.json",
+          "estimatedCredits": 0.47453
+        }
+      ],
+      "rawAnswerFile": "runs/approval-sol-low-1.json",
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          20
+        ],
+        "score": 100,
+        "reason": "审批路径与退回回路完整，两种分支分列并以颜色区分，路径、箭头和标签都易于追踪。",
+        "blindCode": "B",
+        "image": "blind/approval.png"
+      },
+      "missing": [],
+      "rawAnswer": "```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"720\" height=\"580\" viewBox=\"0 0 720 580\"\n     role=\"img\" aria-labelledby=\"title desc\">\n  <title id=\"title\">审批流程图</title>\n  <desc id=\"desc\">开始后提交申请，由主管审批。通过则进入审批通过并结束。不通过则退回修改，修改后重新提交申请。</desc>\n\n  <defs>\n    <marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"10\" refY=\"5\"\n            markerWidth=\"9\" markerHeight=\"9\" markerUnits=\"userSpaceOnUse\" orient=\"auto\">\n      <path d=\"M0 0 L10 5 L0 10 Z\" fill=\"#475569\"/>\n    </marker>\n  </defs>\n\n  <rect width=\"720\" height=\"580\" fill=\"#f8fafc\"/>\n\n  <g fill=\"none\" stroke=\"#475569\" stroke-width=\"2\" stroke-linejoin=\"round\"\n     marker-end=\"url(#arrow)\">\n    <path d=\"M360 82 V116\"/>\n    <path d=\"M360 172 V214\"/>\n    <path d=\"M292 266 H200 V382\"/>\n    <path d=\"M428 266 H520 V382\"/>\n    <path d=\"M200 438 V488\"/>\n    <path d=\"M600 410 H656 V144 H440\"/>\n  </g>\n\n  <g stroke-width=\"2\">\n    <rect x=\"300\" y=\"34\" width=\"120\" height=\"48\" rx=\"24\" fill=\"#e0f2fe\" stroke=\"#0369a1\"/>\n    <rect x=\"280\" y=\"116\" width=\"160\" height=\"56\" rx=\"12\" fill=\"#fff\" stroke=\"#64748b\"/>\n    <path d=\"M360 214 L428 266 L360 318 L292 266 Z\" fill=\"#ede9fe\" stroke=\"#6d28d9\"/>\n    <rect x=\"120\" y=\"382\" width=\"160\" height=\"56\" rx=\"12\" fill=\"#dcfce7\" stroke=\"#15803d\"/>\n    <rect x=\"440\" y=\"382\" width=\"160\" height=\"56\" rx=\"12\" fill=\"#ffedd5\" stroke=\"#c2410c\"/>\n    <rect x=\"140\" y=\"488\" width=\"120\" height=\"48\" rx=\"24\" fill=\"#e0f2fe\" stroke=\"#0369a1\"/>\n  </g>\n\n  <g font-family=\"system-ui, 'Noto Sans SC', 'Microsoft YaHei', sans-serif\"\n     text-anchor=\"middle\" dominant-baseline=\"central\">\n    <g fill=\"#0f172a\" font-size=\"18\" font-weight=\"600\">\n      <text x=\"360\" y=\"58\">开始</text>\n      <text x=\"360\" y=\"144\">提交申请</text>\n      <text x=\"360\" y=\"266\">主管审批</text>\n      <text x=\"200\" y=\"410\">审批通过</text>\n      <text x=\"520\" y=\"410\">退回修改</text>\n      <text x=\"200\" y=\"512\">结束</text>\n    </g>\n    <g font-size=\"15\" font-weight=\"600\">\n      <text x=\"246\" y=\"247\" fill=\"#166534\">通过</text>\n      <text x=\"474\" y=\"247\" fill=\"#9a3412\">不通过</text>\n    </g>\n  </g>\n</svg>\n```"
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "approval",
+      "configuration": "sol-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:56:04.245+00:00",
+      "completedUtc": "2026-11-29T10:56:32.123+00:00",
+      "elapsedSeconds": 27.877950149999833,
+      "estimatedCredits": 0.37697,
+      "estimatedCny": 0.101141051,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:56:04.245+00:00",
+          "endedUtc": "2026-11-29T10:56:32.123+00:00",
+          "taskElapsedSeconds": 27.877950149999833,
+          "threadId": "01a226f2-9e74-7e51-9f9d-040ce2193516",
+          "turnId": "01a226f2-9e95-7e70-9e66-7b41f695bffe",
+          "tokenUsage": {
+            "totalTokens": 17601,
+            "inputTokens": 16438,
+            "cachedInputTokens": 15488,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 1163,
+            "reasoningOutputTokens": 334
+          },
+          "retryable": false,
+          "file": "runs/approval-sol-high-1.json",
+          "estimatedCredits": 0.37697
+        }
+      ],
+      "rawAnswerFile": "runs/approval-sol-high-1.json",
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          15
+        ],
+        "score": 95,
+        "reason": "六个节点与双分支清晰，退回线在右侧独立绕行，起止节点造型一致，状态层次主要由边框与淡色填充表达。",
+        "blindCode": "C",
+        "image": "blind/approval.png"
+      },
+      "missing": [],
+      "rawAnswer": "```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"740\" height=\"520\"\n     viewBox=\"0 0 740 520\" role=\"img\" aria-labelledby=\"title desc\"\n     lang=\"zh-CN\" xml:lang=\"zh-CN\">\n  <title id=\"title\">审批流程图</title>\n  <desc id=\"desc\">开始后提交申请，由主管审批。通过则进入审批通过节点，随后结束。不通过则退回修改，修改后回到提交申请节点。</desc>\n\n  <defs>\n    <marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\"\n            markerWidth=\"10\" markerHeight=\"10\"\n            markerUnits=\"userSpaceOnUse\" orient=\"auto\">\n      <path d=\"M 0 0 L 9 5 L 0 10 Z\" fill=\"#475569\"/>\n    </marker>\n  </defs>\n\n  <rect width=\"740\" height=\"520\" rx=\"20\" fill=\"#f8fafc\"/>\n\n  <g fill=\"none\" stroke=\"#475569\" stroke-width=\"2\"\n     stroke-linejoin=\"round\" marker-end=\"url(#arrow)\">\n    <path d=\"M 370 86 V 120\"/>\n    <path d=\"M 370 176 V 210\"/>\n    <path d=\"M 273 256 H 190 V 340\"/>\n    <path d=\"M 467 256 H 550 V 340\"/>\n    <path d=\"M 190 396 V 430\"/>\n    <path d=\"M 632 368 H 680 V 148 H 455\"/>\n  </g>\n\n  <g stroke-width=\"2\">\n    <rect x=\"310\" y=\"34\" width=\"120\" height=\"52\" rx=\"26\"\n          fill=\"#e2e8f0\" stroke=\"#64748b\"/>\n    <rect x=\"285\" y=\"120\" width=\"170\" height=\"56\" rx=\"10\"\n          fill=\"#fff\" stroke=\"#64748b\"/>\n    <path d=\"M 370 210 L 467 256 L 370 302 L 273 256 Z\"\n          fill=\"#eff6ff\" stroke=\"#2563eb\"/>\n    <rect x=\"108\" y=\"340\" width=\"164\" height=\"56\" rx=\"10\"\n          fill=\"#ecfdf5\" stroke=\"#047857\"/>\n    <rect x=\"468\" y=\"340\" width=\"164\" height=\"56\" rx=\"10\"\n          fill=\"#fffbeb\" stroke=\"#b45309\"/>\n    <rect x=\"130\" y=\"430\" width=\"120\" height=\"52\" rx=\"26\"\n          fill=\"#e2e8f0\" stroke=\"#64748b\"/>\n  </g>\n\n  <g font-family=\"'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif\"\n     text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#0f172a\">\n    <g font-size=\"20\" font-weight=\"600\">\n      <text x=\"370\" y=\"60\">开始</text>\n      <text x=\"370\" y=\"148\">提交申请</text>\n      <text x=\"370\" y=\"256\">主管审批</text>\n      <text x=\"190\" y=\"368\">审批通过</text>\n      <text x=\"550\" y=\"368\">退回修改</text>\n      <text x=\"190\" y=\"456\">结束</text>\n    </g>\n    <g font-size=\"16\" font-weight=\"500\">\n      <text x=\"230\" y=\"238\" fill=\"#047857\">通过</text>\n      <text x=\"510\" y=\"238\" fill=\"#92400e\">不通过</text>\n    </g>\n  </g>\n</svg>\n```"
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "approval",
+      "configuration": "luna-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:56:33.237+00:00",
+      "completedUtc": "2026-11-29T10:56:48.126+00:00",
+      "elapsedSeconds": 14.889045219999844,
+      "estimatedCredits": 0.0226465,
+      "estimatedCny": 0.00607605595,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:56:33.237+00:00",
+          "endedUtc": "2026-11-29T10:56:48.126+00:00",
+          "taskElapsedSeconds": 14.889045219999844,
+          "threadId": "01a226f3-0fb5-7db1-ba2a-bfb4afe72139",
+          "turnId": "01a226f3-0fd6-70b3-bf09-9e395c2b50c0",
+          "tokenUsage": {
+            "totalTokens": 14989,
+            "inputTokens": 14398,
+            "cachedInputTokens": 9216,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 591,
+            "reasoningOutputTokens": 0
+          },
+          "retryable": false,
+          "file": "runs/approval-luna-low-1.json",
+          "estimatedCredits": 0.0226465
+        }
+      ],
+      "rawAnswerFile": "runs/approval-luna-low-1.json",
+      "scoring": {
+        "passed": false,
+        "checks": [
+          true,
+          true,
+          false
+        ],
+        "parts": null,
+        "score": 0,
+        "reason": "六个节点及分支标签可辨认，但「退回修改」错误地指向「结束」，缺少返回「提交申请」的回路。",
+        "blindCode": "A",
+        "image": "blind/approval.png"
+      },
+      "missing": [],
+      "rawAnswer": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"960\" height=\"560\" viewBox=\"0 0 960 560\" role=\"img\" aria-label=\"中文审批流程图\">\n  <defs>\n    <marker id=\"arrow\" markerWidth=\"10\" markerHeight=\"10\" refX=\"8\" refY=\"5\" orient=\"auto\">\n      <path d=\"M0,0 L10,5 L0,10 Z\" fill=\"#475569\"/>\n    </marker>\n  </defs>\n\n  <rect width=\"960\" height=\"560\" fill=\"#ffffff\"/>\n  <g fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"2\">\n    <rect x=\"390\" y=\"35\" width=\"180\" height=\"56\" rx=\"28\"/>\n    <rect x=\"370\" y=\"145\" width=\"220\" height=\"64\" rx=\"8\"/>\n    <polygon points=\"480,250 600,310 480,370 360,310\"/>\n    <rect x=\"670\" y=\"278\" width=\"180\" height=\"64\" rx=\"8\"/>\n    <rect x=\"370\" y=\"435\" width=\"220\" height=\"64\" rx=\"8\"/>\n    <rect x=\"700\" y=\"435\" width=\"120\" height=\"56\" rx=\"28\"/>\n  </g>\n\n  <g fill=\"#1e293b\" font-family=\"sans-serif\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"middle\">\n    <text x=\"480\" y=\"63\">开始</text>\n    <text x=\"480\" y=\"177\">提交申请</text>\n    <text x=\"480\" y=\"310\">主管审批</text>\n    <text x=\"760\" y=\"310\">审批通过</text>\n    <text x=\"480\" y=\"467\">退回修改</text>\n    <text x=\"760\" y=\"463\">结束</text>\n  </g>\n\n  <g fill=\"none\" stroke=\"#475569\" stroke-width=\"2.5\" marker-end=\"url(#arrow)\">\n    <path d=\"M480 91 V145\"/>\n    <path d=\"M480 209 V250\"/>\n    <path d=\"M600 310 H670\"/>\n    <path d=\"M760 342 V435\"/>\n    <path d=\"M360 310 H245 V467 H370\"/>\n    <path d=\"M590 467 H700\"/>\n  </g>\n\n  <g fill=\"#334155\" font-family=\"sans-serif\" font-size=\"16\" text-anchor=\"middle\">\n    <text x=\"635\" y=\"297\">通过</text>\n    <text x=\"245\" y=\"292\">不通过</text>\n  </g>\n</svg>"
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "pelican",
+      "configuration": "sol-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T05:42:49.847+00:00",
+      "completedUtc": "2026-11-29T05:43:15.108+00:00",
+      "elapsedSeconds": 25.260982248999426,
+      "estimatedCredits": 0.53403,
+      "estimatedCny": 0.143280249,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T05:42:49.847+00:00",
+          "endedUtc": "2026-11-29T05:43:15.108+00:00",
+          "taskElapsedSeconds": 25.260982248999426,
+          "threadId": "01a225d3-d67a-7941-ad8c-2c1a7d592db6",
+          "turnId": "01a225d3-d6f8-7c81-971f-cecb7b676819",
+          "tokenUsage": {
+            "totalTokens": 17375,
+            "inputTokens": 16343,
+            "cachedInputTokens": 11392,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 1032,
+            "reasoningOutputTokens": 0
+          },
+          "retryable": false,
+          "file": "../pilot/sol-low-1.json",
+          "estimatedCredits": 0.53403
+        }
+      ],
+      "rawAnswerFile": "../pilot/sol-low-1.json",
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          15
+        ],
+        "score": 95,
+        "reason": "羽翼搭向车把且脚部贴近踏板，主体轮廓清楚，喉囊与羽翼造型较简略。",
+        "blindCode": "A",
+        "image": "blind/pelican.png"
+      },
+      "missing": [],
+      "rawAnswer": "```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 640 420\" role=\"img\" aria-labelledby=\"title desc\">\n  <title id=\"title\">Pelican riding a bicycle</title>\n  <desc id=\"desc\">A cream-colored pelican pedals a coral bicycle past a blue sea, with one wing reaching for the handlebars.</desc>\n\n  <rect width=\"640\" height=\"420\" rx=\"28\" fill=\"#fff4dc\"/>\n  <circle cx=\"510\" cy=\"88\" r=\"44\" fill=\"#f9cf70\"/>\n  <path d=\"M0 261q78-20 157 0t159 0 160 0 164 0v159H0Z\" fill=\"#a9dbd6\"/>\n  <path d=\"M0 323h640v97H0Z\" fill=\"#edd8b2\"/>\n  <ellipse cx=\"324\" cy=\"374\" rx=\"224\" ry=\"12\" fill=\"#d8bc91\"/>\n\n  <!-- Wheels -->\n  <g fill=\"none\" stroke=\"#23394a\">\n    <circle cx=\"161\" cy=\"307\" r=\"62\" stroke-width=\"8\"/>\n    <circle cx=\"470\" cy=\"307\" r=\"62\" stroke-width=\"8\"/>\n    <path d=\"M161 248v118m-59-59h118m-101-42 84 84m0-84-84 84\n             M470 248v118m-59-59h118m-101-42 84 84m0-84-84 84\"\n          stroke-width=\"2\" opacity=\".32\"/>\n  </g>\n\n  <!-- Frame, fork, and handlebars -->\n  <g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"m161 307 85-95 40 95H161m85-95 172-4-132 99m120-132 64 132\"\n          stroke=\"#e76b56\" stroke-width=\"9\"/>\n    <path d=\"m246 212-8-21m168-16-8-20q-4-10 8-10h25\"\n          stroke=\"#23394a\" stroke-width=\"7\"/>\n    <path d=\"M216 191h44m163-46h15\" stroke=\"#23394a\" stroke-width=\"11\"/>\n  </g>\n  <g fill=\"#23394a\">\n    <circle cx=\"161\" cy=\"307\" r=\"6\"/>\n    <circle cx=\"470\" cy=\"307\" r=\"6\"/>\n  </g>\n\n  <!-- Pelican -->\n  <g stroke=\"#23394a\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"m271 187 47 45-11 58 23 2\" fill=\"none\" stroke=\"#c87946\" stroke-width=\"11\"/>\n    <path d=\"M294 146c17-13 19-33 19-55 0-26 17-44 42-44\n             24 0 40 16 40 36 0 19-13 30-30 35\n             3 42-22 83-67 91-35 7-70-3-98-26l-33-31 49 10\n             c25-19 53-25 78-16Z\" fill=\"#fffdf3\"/>\n    <path d=\"M382 76q61 3 133 28-33 5-66 19\n             c-29 11-58 4-74-22Z\" fill=\"#f7b058\"/>\n    <path d=\"M379 98q50 13 136 6\" fill=\"none\"/>\n    <path d=\"M248 160c30-18 54-11 79-1 32 13 66 8 95-17\n             8 5 5 14-3 22-40 39-104 45-156 22\"\n          fill=\"#dedfd5\"/>\n    <circle cx=\"369\" cy=\"75\" r=\"5\" fill=\"#23394a\" stroke=\"none\"/>\n    <path d=\"M289 198l-29 44 37 78 25 1\" fill=\"none\" stroke=\"#e69a53\" stroke-width=\"11\"/>\n  </g>\n\n  <!-- Crank and pedal -->\n  <g stroke=\"#23394a\" stroke-width=\"5\" stroke-linecap=\"round\">\n    <circle cx=\"286\" cy=\"307\" r=\"15\" fill=\"none\"/>\n    <path d=\"m286 307 15 20m-8 0h27\"/>\n  </g>\n</svg>\n```"
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "pelican",
+      "configuration": "sol-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T05:43:16.503+00:00",
+      "completedUtc": "2026-11-29T05:44:08.340+00:00",
+      "elapsedSeconds": 51.83634892199916,
+      "estimatedCredits": 0.86428,
+      "estimatedCny": 0.231886324,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T05:43:16.503+00:00",
+          "endedUtc": "2026-11-29T05:44:08.340+00:00",
+          "taskElapsedSeconds": 51.83634892199916,
+          "threadId": "01a225d4-3edb-7ec3-927a-637f15c54d86",
+          "turnId": "01a225d4-3f18-7482-825e-4757c38b5aca",
+          "tokenUsage": {
+            "totalTokens": 18696,
+            "inputTokens": 16343,
+            "cachedInputTokens": 11392,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 2353,
+            "reasoningOutputTokens": 350
+          },
+          "retryable": false,
+          "file": "../pilot/sol-high-1.json",
+          "estimatedCredits": 0.86428
+        }
+      ],
+      "rawAnswerFile": "../pilot/sol-high-1.json",
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          20
+        ],
+        "score": 100,
+        "reason": "骑姿、车把和踏板的相对位置清楚，辐条、羽翼、喉囊和速度线共同表现踩踏动作。",
+        "blindCode": "B",
+        "image": "blind/pelican.png"
+      },
+      "missing": [],
+      "rawAnswer": "```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 800 560\"\n     width=\"800\" height=\"560\" role=\"img\" aria-labelledby=\"title\">\n  <title id=\"title\">A pelican riding a turquoise bicycle</title>\n  <defs>\n    <linearGradient id=\"feathers\" x2=\".35\" y2=\"1\">\n      <stop stop-color=\"#fffdf5\"/>\n      <stop offset=\"1\" stop-color=\"#e6e8df\"/>\n    </linearGradient>\n    <linearGradient id=\"pouch\" x2=\"0\" y2=\"1\">\n      <stop stop-color=\"#ffca83\"/>\n      <stop offset=\"1\" stop-color=\"#e77959\"/>\n    </linearGradient>\n    <g id=\"wheel\">\n      <circle r=\"89\" fill=\"none\" stroke=\"#263b43\" stroke-width=\"11\"/>\n      <circle r=\"81\" fill=\"none\" stroke=\"#819995\" stroke-width=\"2\"/>\n      <path d=\"M-80 0H80 M0-80V80 M-56.6-56.6L56.6 56.6 M-56.6 56.6L56.6-56.6\n               M-73.9-30.6L73.9 30.6 M-73.9 30.6L73.9-30.6\n               M-30.6-73.9L30.6 73.9 M-30.6 73.9L30.6-73.9\"\n            fill=\"none\" stroke=\"#9aaea6\" stroke-width=\"1.35\"/>\n      <circle r=\"8\" fill=\"#fbda91\" stroke=\"#263b43\" stroke-width=\"3\"/>\n    </g>\n  </defs>\n\n  <rect width=\"800\" height=\"560\" rx=\"24\" fill=\"#faf3df\"/>\n  <circle cx=\"617\" cy=\"141\" r=\"78\" fill=\"#f8dfa0\"/>\n  <path d=\"M73 503H725\" stroke=\"#b8bba2\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n  <ellipse cx=\"400\" cy=\"502\" rx=\"315\" ry=\"15\" fill=\"#dfddc4\"/>\n  <path d=\"M105 221H162 M76 242H137 M124 263H177\"\n        fill=\"none\" stroke=\"#c8b98d\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n\n  <use href=\"#wheel\" x=\"205\" y=\"408\"/>\n  <use href=\"#wheel\" x=\"585\" y=\"408\"/>\n\n  <!-- Bicycle frame, fork, saddle, and handlebars -->\n  <g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M205 408L359 408 M205 408L306 311L522 306L530 331L359 408L306 311\n             M522 306L540 358Q560 376 585 408\"\n          stroke=\"#263b43\" stroke-width=\"15\"/>\n    <path d=\"M205 408L359 408 M205 408L306 311L522 306L530 331L359 408L306 311\n             M522 306L540 358Q560 376 585 408\"\n          stroke=\"#339b8c\" stroke-width=\"9\"/>\n    <path d=\"M318 313L508 308 M377 398L511 338\" stroke=\"#81cec0\" stroke-width=\"2.5\"/>\n    <path d=\"M306 311L292 282 M522 306L511 278L530 253H566\"\n          stroke=\"#263b43\" stroke-width=\"7\"/>\n    <path d=\"M271 282Q285 278 304 281L318 284 M551 253H571\"\n          stroke=\"#263b43\" stroke-width=\"10\"/>\n    <path d=\"M535 259Q576 278 542 328\" stroke=\"#526964\" stroke-width=\"2\"/>\n  </g>\n  <circle cx=\"359\" cy=\"408\" r=\"19\" fill=\"#f8d78c\" stroke=\"#263b43\" stroke-width=\"4\"/>\n  <path d=\"M316 430L359 408L402 386\" fill=\"none\" stroke=\"#263b43\"\n        stroke-width=\"5\" stroke-linecap=\"round\"/>\n  <path d=\"M303 431H329 M389 387H415\" stroke=\"#263b43\"\n        stroke-width=\"7\" stroke-linecap=\"round\"/>\n\n  <!-- Far leg and outstretched wing -->\n  <path d=\"M323 270Q323 308 299 349L312 418L327 425L306 426L293 352\n           Q308 308 305 270Z\"\n        fill=\"#c96b52\" stroke=\"#263b43\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/>\n  <path d=\"M391 220Q427 215 453 235Q487 255 545 246Q552 246 552 253\n           Q541 264 496 268Q450 271 414 255Z\"\n        fill=\"#dedfd3\" stroke=\"#263b43\" stroke-width=\"3\" stroke-linejoin=\"round\"/>\n\n  <!-- Pelican silhouette -->\n  <path d=\"M233 235L199 210Q231 221 267 211Q324 186 375 205\n           Q405 217 424 201Q439 186 442 152Q444 112 474 105\n           Q499 98 519 119Q533 133 517 150Q511 168 496 181\n           Q475 197 470 223Q463 253 431 273Q388 301 323 284\n           Q266 271 233 235Z\"\n        fill=\"url(#feathers)\" stroke=\"#263b43\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/>\n  <path d=\"M459 120Q448 113 437 115Q447 106 463 109Q455 101 448 100\n           Q468 97 480 106\"\n        fill=\"#fffdf5\" stroke=\"#263b43\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/>\n\n  <!-- Bill and throat pouch -->\n  <path d=\"M501 135Q535 141 576 149L649 161Q631 168 610 180\n           Q554 216 525 189Q510 176 501 151Z\"\n        fill=\"url(#pouch)\" stroke=\"#263b43\" stroke-width=\"3\" stroke-linejoin=\"round\"/>\n  <path d=\"M501 134Q513 128 530 134L648 157Q656 159 650 164\n           Q583 161 516 151Q504 148 501 143Z\"\n        fill=\"#f5b34f\" stroke=\"#263b43\" stroke-width=\"3\" stroke-linejoin=\"round\"/>\n  <path d=\"M531 167Q548 186 578 182\" fill=\"none\" stroke=\"#ffe1a7\"\n        stroke-width=\"3\" stroke-linecap=\"round\"/>\n  <circle cx=\"487\" cy=\"130\" r=\"8\" fill=\"#f9dc91\"/>\n  <circle cx=\"489\" cy=\"130\" r=\"4.5\" fill=\"#263b43\"/>\n  <circle cx=\"490.4\" cy=\"128.4\" r=\"1.4\" fill=\"#fffdf5\"/>\n\n  <!-- Near leg and folded wing -->\n  <path d=\"M365 268Q373 293 402 316Q410 324 405 338L392 375\n           L410 382Q414 385 409 388L381 386Q377 384 380 377\n           L394 331Q363 313 347 280Z\"\n        fill=\"#e99363\" stroke=\"#263b43\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/>\n  <path d=\"M391 227Q362 202 323 210Q289 216 260 236L235 244\n           Q253 251 274 247L253 259Q271 267 295 259L280 271\n           Q312 283 354 267Q386 255 391 227Z\"\n        fill=\"#fffaf0\" stroke=\"#263b43\" stroke-width=\"3\" stroke-linejoin=\"round\"/>\n  <path d=\"M274 247Q297 243 315 231 M295 259Q320 253 337 239\n           M317 267Q342 260 359 246\"\n        fill=\"none\" stroke=\"#a1aaa3\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>\n\n  <circle cx=\"205\" cy=\"408\" r=\"4\" fill=\"#f8d78c\" stroke=\"#263b43\" stroke-width=\"2\"/>\n  <circle cx=\"585\" cy=\"408\" r=\"4\" fill=\"#f8d78c\" stroke=\"#263b43\" stroke-width=\"2\"/>\n</svg>\n```"
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "pelican",
+      "configuration": "luna-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T05:44:09.652+00:00",
+      "completedUtc": "2026-11-29T05:44:33.437+00:00",
+      "elapsedSeconds": 23.78554873200119,
+      "estimatedCredits": 0.0286965,
+      "estimatedCny": 0.00769927095,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T05:44:09.652+00:00",
+          "endedUtc": "2026-11-29T05:44:33.437+00:00",
+          "taskElapsedSeconds": 23.78554873200119,
+          "threadId": "01a225d5-0e72-7ba2-9845-22f75303d4cf",
+          "turnId": "01a225d5-0eb5-78d1-9528-54c863f6a634",
+          "tokenUsage": {
+            "totalTokens": 15397,
+            "inputTokens": 14303,
+            "cachedInputTokens": 9216,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 1094,
+            "reasoningOutputTokens": 0
+          },
+          "retryable": false,
+          "file": "../pilot/luna-low-1.json",
+          "estimatedCredits": 0.0286965
+        }
+      ],
+      "rawAnswerFile": "../pilot/luna-low-1.json",
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "parts": [
+          30,
+          40,
+          10
+        ],
+        "score": 80,
+        "reason": "鹈鹕和自行车轮廓清楚，双脚靠近车架与踏板，但骑姿偏静态，车轮与车架细节较少。",
+        "blindCode": "C",
+        "image": "blind/pelican.png"
+      },
+      "missing": [],
+      "rawAnswer": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 800 500\" width=\"800\" height=\"500\">\n  <rect width=\"800\" height=\"500\" fill=\"#eaf7fb\"/>\n  <circle cx=\"650\" cy=\"90\" r=\"42\" fill=\"#ffd76a\"/>\n  <path d=\"M0 370 Q180 330 350 370 T800 350 V500 H0Z\" fill=\"#c9e8c2\"/>\n\n  <!-- bicycle wheels -->\n  <g fill=\"none\" stroke=\"#315b68\" stroke-width=\"9\">\n    <circle cx=\"220\" cy=\"370\" r=\"78\"/>\n    <circle cx=\"570\" cy=\"370\" r=\"78\"/>\n    <path d=\"M220 370 L340 370 L285 255 L220 370 M340 370 L435 250 L570 370 L340 370 M285 255 L435 250\"/>\n  </g>\n  <g fill=\"#315b68\">\n    <circle cx=\"220\" cy=\"370\" r=\"11\"/>\n    <circle cx=\"340\" cy=\"370\" r=\"11\"/>\n    <circle cx=\"570\" cy=\"370\" r=\"11\"/>\n  </g>\n  <!-- handlebars and seat -->\n  <path d=\"M435 250 L470 220 L495 220 M285 255 L255 235 L225 235\" fill=\"none\" stroke=\"#315b68\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n  <path d=\"M260 235 L300 235\" stroke=\"#315b68\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n\n  <!-- pelican body -->\n  <ellipse cx=\"370\" cy=\"190\" rx=\"92\" ry=\"67\" fill=\"#fffdf5\" stroke=\"#526a70\" stroke-width=\"5\"/>\n  <path d=\"M320 205 Q370 235 426 200 Q405 255 350 248 Q322 240 320 205\" fill=\"#d7e7e8\"/>\n  <!-- wing -->\n  <path d=\"M333 166 Q375 133 414 174 Q390 211 346 207 Q329 193 333 166\" fill=\"#d8e4e4\" stroke=\"#526a70\" stroke-width=\"4\"/>\n  <path d=\"M351 172 Q378 155 399 177\" fill=\"none\" stroke=\"#a8babc\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n\n  <!-- long neck and head -->\n  <path d=\"M405 172 Q430 139 428 103 Q425 77 451 66\" fill=\"none\" stroke=\"#fffdf5\" stroke-width=\"28\" stroke-linecap=\"round\"/>\n  <path d=\"M405 172 Q430 139 428 103 Q425 77 451 66\" fill=\"none\" stroke=\"#526a70\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n  <circle cx=\"462\" cy=\"61\" r=\"35\" fill=\"#fffdf5\" stroke=\"#526a70\" stroke-width=\"5\"/>\n  <circle cx=\"474\" cy=\"55\" r=\"4.5\" fill=\"#263c42\"/>\n  <!-- beak and pouch -->\n  <path d=\"M488 63 Q555 51 605 75 Q561 96 491 79Z\" fill=\"#f2a52b\" stroke=\"#9b6322\" stroke-width=\"4\" stroke-linejoin=\"round\"/>\n  <path d=\"M492 77 Q543 81 575 75 Q560 111 526 104 Q505 99 492 77Z\" fill=\"#ef8057\" stroke=\"#9b5141\" stroke-width=\"4\" stroke-linejoin=\"round\"/>\n  <path d=\"M500 69 Q548 66 589 75\" fill=\"none\" stroke=\"#ffe18a\" stroke-width=\"4\"/>\n\n  <!-- legs reaching pedals -->\n  <path d=\"M350 238 Q348 284 340 332\" fill=\"none\" stroke=\"#e9a42d\" stroke-width=\"11\" stroke-linecap=\"round\"/>\n  <path d=\"M397 238 Q421 278 402 323\" fill=\"none\" stroke=\"#e9a42d\" stroke-width=\"11\" stroke-linecap=\"round\"/>\n  <path d=\"M340 332 L318 345 M402 323 L424 337\" fill=\"none\" stroke=\"#e9a42d\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n  <path d=\"M318 345 L338 351 M424 337 L443 345\" fill=\"none\" stroke=\"#526a70\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n\n  <!-- wing feathers -->\n  <path d=\"M350 191 Q371 204 389 197 M359 178 Q380 194 399 188\" fill=\"none\" stroke=\"#a8babc\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n</svg>"
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "cat",
+      "configuration": "sol-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:56:49.406+00:00",
+      "completedUtc": "2026-11-29T10:57:27.851+00:00",
+      "elapsedSeconds": 38.44496510599993,
+      "estimatedCredits": 0.67853,
+      "estimatedCny": 0.182049599,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:56:49.406+00:00",
+          "endedUtc": "2026-11-29T10:57:27.851+00:00",
+          "taskElapsedSeconds": 38.44496510599993,
+          "threadId": "01a226f3-4ede-7530-8e4b-e8d3a8dc270e",
+          "turnId": "01a226f3-4efe-7c13-a8b1-a0ccd94d6629",
+          "tokenUsage": {
+            "totalTokens": 17953,
+            "inputTokens": 16343,
+            "cachedInputTokens": 11392,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 1610,
+            "reasoningOutputTokens": 0
+          },
+          "retryable": false,
+          "file": "runs/cat-sol-low-1.json",
+          "estimatedCredits": 0.67853
+        }
+      ],
+      "rawAnswerFile": "runs/cat-sol-low-1.json",
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          15
+        ],
+        "score": 95,
+        "reason": "猫一爪扶着纸钞堆、另一爪拿起单张，桌面分堆清楚，暖色灯光和闭眼表情营造安静氛围。",
+        "blindCode": "B",
+        "image": "blind/cat.png"
+      },
+      "missing": [],
+      "rawAnswer": "```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 640 440\" role=\"img\" aria-labelledby=\"title\">\n  <title id=\"title\">一只橘猫在台灯下安静地数钞票</title>\n  <defs>\n    <radialGradient id=\"room\">\n      <stop stop-color=\"#35474b\"/>\n      <stop offset=\"1\" stop-color=\"#17262e\"/>\n    </radialGradient>\n    <linearGradient id=\"light\" x2=\"0\" y2=\"1\">\n      <stop stop-color=\"#ffd88d\" stop-opacity=\".42\"/>\n      <stop offset=\"1\" stop-color=\"#ffd88d\" stop-opacity=\"0\"/>\n    </linearGradient>\n    <g id=\"bill\">\n      <rect width=\"108\" height=\"51\" rx=\"5\" fill=\"#afc99a\" stroke=\"#365743\" stroke-width=\"2\"/>\n      <rect x=\"6\" y=\"6\" width=\"96\" height=\"39\" rx=\"4\" fill=\"none\" stroke=\"#66896b\"/>\n      <ellipse cx=\"54\" cy=\"25.5\" rx=\"16\" ry=\"14\" fill=\"#789e78\"/>\n      <text x=\"54\" y=\"30\" text-anchor=\"middle\" font-family=\"serif\" font-size=\"14\" fill=\"#edf1cd\">10</text>\n      <path d=\"M13 15h12m58 21h12\" stroke=\"#54765a\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n    </g>\n  </defs>\n\n  <rect width=\"640\" height=\"440\" rx=\"24\" fill=\"url(#room)\"/>\n  <circle cx=\"529\" cy=\"101\" r=\"31\" fill=\"#d8e1c6\" opacity=\".09\"/>\n  <path d=\"M103 147h111l109 215H29Z\" fill=\"url(#light)\"/>\n\n  <!-- 台灯 -->\n  <path d=\"M80 323V117q0-32 34-32h39\" fill=\"none\" stroke=\"#b58b57\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n  <path d=\"M144 84h23l46 64H99Z\" fill=\"#c28a4f\" stroke=\"#e2b478\" stroke-width=\"2\" stroke-linejoin=\"round\"/>\n  <ellipse cx=\"156\" cy=\"148\" rx=\"57\" ry=\"8\" fill=\"#ffda91\"/>\n\n  <!-- 猫的尾巴、身体和头 -->\n  <path d=\"M421 321q106 15 94-51-4-25-32-19\" fill=\"none\" stroke=\"#be7446\" stroke-width=\"25\" stroke-linecap=\"round\"/>\n  <path d=\"M239 339q-3-130 91-129 104 0 113 129Z\" fill=\"#cb804d\" stroke=\"#53382f\" stroke-width=\"3\"/>\n  <path d=\"M288 333q-9-66 43-71 52 8 54 71Z\" fill=\"#f4d4a1\"/>\n  <path d=\"M240 170q-12-37-7-78 38 12 61 39 35-11 68 1 20-29 55-44 8 38-2 79 17 23 11 49-10 54-100 55-86 0-97-47-7-27 11-54Z\" fill=\"#e9a66b\" stroke=\"#53382f\" stroke-width=\"3\" stroke-linejoin=\"round\"/>\n  <path d=\"M246 113q22 10 33 25l-31 17Zm158-3q-22 12-31 28l32 15Z\" fill=\"#c87e75\"/>\n  <path d=\"m311 133 9 24m7-26 3 25m13-23-5 23m-99 18 19 9m-23 7 19 7m165-22-17 11m20 6-17 8\" fill=\"none\" stroke=\"#bd7549\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n  <path d=\"M273 201q12 12 26 4m52 0q14 8 26-5\" fill=\"none\" stroke=\"#53382f\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n  <path d=\"M289 231q6-18 35-12 30-6 37 12-1 20-36 20-34 0-36-20Z\" fill=\"#f8dbad\"/>\n  <path d=\"M318 220q7-3 14 0l-7 7Z\" fill=\"#9f5f59\"/>\n  <path d=\"M325 226q-2 10-11 7m11-7q2 10 11 7m-53-9-31-3m31 10-29 7m112-14 31-4m-31 11 29 7\" fill=\"none\" stroke=\"#765043\" stroke-width=\"1.6\" stroke-linecap=\"round\"/>\n\n  <!-- 桌面和钞票 -->\n  <path d=\"M0 338q0-10 12-10h616q12 0 12 10v78q0 24-24 24H24q-24 0-24-24Z\" fill=\"#79503d\"/>\n  <path d=\"M0 346h640M34 409h571\" stroke=\"#a67554\" stroke-width=\"2\" opacity=\".6\"/>\n  <ellipse cx=\"80\" cy=\"330\" rx=\"38\" ry=\"9\" fill=\"#ad7e52\"/>\n  <ellipse cx=\"329\" cy=\"372\" rx=\"175\" ry=\"23\" fill=\"#51362d\" opacity=\".45\"/>\n  <use href=\"#bill\" transform=\"translate(166 347) rotate(-7)\"/>\n  <use href=\"#bill\" transform=\"translate(165 341) rotate(-7)\"/>\n  <use href=\"#bill\" transform=\"translate(165 335) rotate(-7)\"/>\n  <use href=\"#bill\" transform=\"translate(380 330) rotate(9)\"/>\n  <use href=\"#bill\" transform=\"translate(383 324) rotate(9)\"/>\n  <use href=\"#bill\" transform=\"translate(295 277) rotate(13)\"/>\n\n  <!-- 一只爪子按住钱叠，另一只爪子抽起一张 -->\n  <path d=\"M246 281q-18 16-27 35-7 14 6 21 16 8 33-9l20-24m113-25q19 7 20 20 1 12-11 17-13 4-23-8l-14-16\" fill=\"#e9a66b\" stroke=\"#53382f\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n  <path d=\"m229 329-4 5m12-1-4 5m165-29-3 6m10-10-3 6\" stroke=\"#a76344\" stroke-width=\"1.7\" stroke-linecap=\"round\"/>\n</svg>\n```"
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "cat",
+      "configuration": "sol-high",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:57:29.007+00:00",
+      "completedUtc": "2026-11-29T10:59:15.106+00:00",
+      "elapsedSeconds": 106.09903368799996,
+      "estimatedCredits": 1.54503,
+      "estimatedCny": 0.414531549,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:57:29.007+00:00",
+          "endedUtc": "2026-11-29T10:59:15.106+00:00",
+          "taskElapsedSeconds": 106.09903368799996,
+          "threadId": "01a226f3-e98d-7ff2-be8e-767a53f5f0c0",
+          "turnId": "01a226f3-e9b0-7253-bc07-41b9005b72e7",
+          "tokenUsage": {
+            "totalTokens": 21419,
+            "inputTokens": 16343,
+            "cachedInputTokens": 11392,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 5076,
+            "reasoningOutputTokens": 582
+          },
+          "retryable": false,
+          "file": "runs/cat-sol-high-1.json",
+          "estimatedCredits": 1.54503
+        }
+      ],
+      "rawAnswerFile": "runs/cat-sol-high-1.json",
+      "scoring": {
+        "passed": true,
+        "checks": [
+          true,
+          true
+        ],
+        "parts": [
+          40,
+          40,
+          20
+        ],
+        "score": 100,
+        "reason": "猫一爪按住一叠钞票、另一爪拈起单张，钞票、灯光与月窗细节共同表现安静的清点场景。",
+        "blindCode": "C",
+        "image": "blind/cat.png"
+      },
+      "missing": [],
+      "rawAnswer": "```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 840 600\" role=\"img\" aria-labelledby=\"title desc\">\n  <title id=\"title\">安静数钞票的猫</title>\n  <desc id=\"desc\">月亮挂在窗外，一只橘猫低着头，在暖黄的台灯下从一叠钞票里抽出一张。</desc>\n\n  <defs>\n    <linearGradient id=\"wall\" x2=\"0.85\" y2=\"1\">\n      <stop stop-color=\"#183c3a\"/>\n      <stop offset=\"1\" stop-color=\"#102927\"/>\n    </linearGradient>\n    <linearGradient id=\"night\" x2=\"0\" y2=\"1\">\n      <stop stop-color=\"#122934\"/>\n      <stop offset=\"1\" stop-color=\"#285052\"/>\n    </linearGradient>\n    <radialGradient id=\"halo\">\n      <stop stop-color=\"#f6c67d\" stop-opacity=\".36\"/>\n      <stop offset=\"1\" stop-color=\"#f6c67d\" stop-opacity=\"0\"/>\n    </radialGradient>\n    <linearGradient id=\"lamplight\" x2=\".16\" y2=\"1\">\n      <stop stop-color=\"#ffd68d\" stop-opacity=\".38\"/>\n      <stop offset=\"1\" stop-color=\"#ffd68d\" stop-opacity=\"0\"/>\n    </linearGradient>\n    <linearGradient id=\"fur\" x2=\".25\" y2=\"1\">\n      <stop stop-color=\"#f7bc75\"/>\n      <stop offset=\"1\" stop-color=\"#d98046\"/>\n    </linearGradient>\n    <linearGradient id=\"wood\" x2=\"0\" y2=\"1\">\n      <stop stop-color=\"#b7784e\"/>\n      <stop offset=\"1\" stop-color=\"#744530\"/>\n    </linearGradient>\n    <linearGradient id=\"brass\" x2=\"1\" y2=\".32\">\n      <stop stop-color=\"#92522d\"/>\n      <stop offset=\".56\" stop-color=\"#daa05d\"/>\n      <stop offset=\"1\" stop-color=\"#ad6739\"/>\n    </linearGradient>\n    <pattern id=\"grain\" width=\"37\" height=\"31\" patternUnits=\"userSpaceOnUse\">\n      <circle cx=\"4\" cy=\"8\" r=\".7\" fill=\"#f8dfaf\"/>\n      <circle cx=\"24\" cy=\"5\" r=\".45\" fill=\"#f8dfaf\"/>\n      <circle cx=\"15\" cy=\"23\" r=\".55\" fill=\"#f8dfaf\"/>\n      <path d=\"M32 18h1M3 29h1\" stroke=\"#f8dfaf\" stroke-width=\".6\"/>\n    </pattern>\n    <g id=\"bill\">\n      <rect width=\"112\" height=\"45\" rx=\"4\" fill=\"#b6c38e\" stroke=\"#425a40\" stroke-width=\"2\"/>\n      <rect x=\"5.5\" y=\"5.5\" width=\"101\" height=\"34\" rx=\"2.5\" fill=\"none\" stroke=\"#6c8055\" stroke-width=\"1.2\"/>\n      <ellipse cx=\"56\" cy=\"22.5\" rx=\"16\" ry=\"13\" fill=\"#8fa472\" stroke=\"#6c8055\"/>\n      <path d=\"M48 25c5 2 12-2 14-9 4 7 0 13-7 14m-6-1c4-2 7-5 9-8\" fill=\"none\" stroke=\"#466046\" stroke-width=\"1.35\" stroke-linecap=\"round\"/>\n      <path d=\"M12 12h9m70 21h9M13 26h15m-15 5h10m61-17h15m-10 5h10\" fill=\"none\" stroke=\"#6c8055\" stroke-width=\"1.3\" stroke-linecap=\"round\"/>\n      <circle cx=\"32\" cy=\"22.5\" r=\"2\" fill=\"#71865c\"/>\n      <circle cx=\"80\" cy=\"22.5\" r=\"2\" fill=\"#71865c\"/>\n    </g>\n  </defs>\n\n  <!-- 房间和月色 -->\n  <rect width=\"840\" height=\"600\" rx=\"22\" fill=\"url(#wall)\"/>\n  <path d=\"M0 497h840v81a22 22 0 0 1-22 22H22a22 22 0 0 1-22-22Z\" fill=\"#102522\"/>\n  <path d=\"M0 496h840\" stroke=\"#496157\" stroke-opacity=\".4\" stroke-width=\"2\"/>\n  <rect x=\"0\" y=\"0\" width=\"840\" height=\"600\" rx=\"22\" fill=\"url(#grain)\" opacity=\".11\"/>\n\n  <path d=\"M79 313V164a74 74 0 0 1 148 0v149Z\" fill=\"#142623\" stroke=\"#42635a\" stroke-width=\"3\"/>\n  <path d=\"M88 304V165a65 65 0 0 1 130 0v139Z\" fill=\"url(#night)\"/>\n  <circle cx=\"150\" cy=\"158\" r=\"25\" fill=\"#f1d69b\"/>\n  <path d=\"M150 133a25 25 0 0 1 22 37 28 28 0 0 0-22-37Z\" fill=\"#d5b77d\" opacity=\".55\"/>\n  <path d=\"M107 231c20-13 31-9 51-3s35 5 59-8m-126 32c18-10 33-8 49-2s35 5 49 0\" fill=\"none\" stroke=\"#56847d\" stroke-width=\"1.6\" opacity=\".6\"/>\n  <g fill=\"#c6cfad\">\n    <circle cx=\"113\" cy=\"185\" r=\"1.6\"/>\n    <circle cx=\"194\" cy=\"154\" r=\"1.6\"/>\n    <circle cx=\"183\" cy=\"202\" r=\"1.3\"/>\n    <circle cx=\"126\" cy=\"210\" r=\"1\"/>\n    <path d=\"M199 175v10m-5-5h10\" stroke=\"#c6cfad\" stroke-width=\"1.15\" stroke-linecap=\"round\"/>\n  </g>\n  <path d=\"M88 217h130m-65 0v87\" stroke=\"#182f2e\" stroke-width=\"6\"/>\n  <rect x=\"71\" y=\"304\" width=\"164\" height=\"9\" rx=\"4.5\" fill=\"#527168\"/>\n  <ellipse cx=\"565\" cy=\"312\" rx=\"271\" ry=\"231\" fill=\"url(#halo)\"/>\n\n  <!-- 台灯与光束 -->\n  <path d=\"M574 212h111l79 249H334Z\" fill=\"url(#lamplight)\"/>\n  <path d=\"M671 426V190c0-47-28-61-54-49-12 5-19 16-19 28\" fill=\"none\" stroke=\"#492e24\" stroke-width=\"13\" stroke-linecap=\"round\"/>\n  <path d=\"M669 426V190c0-44-26-56-50-46-11 5-17 15-17 25\" fill=\"none\" stroke=\"url(#brass)\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n  <path d=\"M593 174c4-13 15-20 28-20 25 0 39 19 64 56-29 14-75 17-112 1Z\" fill=\"url(#brass)\" stroke=\"#663f2c\" stroke-width=\"2.5\"/>\n  <path d=\"M598 174c11-13 26-14 38-8\" fill=\"none\" stroke=\"#f0c483\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\n  <ellipse cx=\"629\" cy=\"211\" rx=\"56\" ry=\"9\" fill=\"#77482e\"/>\n  <ellipse cx=\"629\" cy=\"210\" rx=\"50\" ry=\"6.5\" fill=\"#ffdda0\"/>\n  <path d=\"M676 218v34\" stroke=\"#d5a36c\" stroke-width=\"1.5\"/>\n  <circle cx=\"676\" cy=\"255\" r=\"3.3\" fill=\"#e8b679\"/>\n  <g fill=\"#ffe1a3\" opacity=\".55\">\n    <circle cx=\"604\" cy=\"270\" r=\"1.4\"/>\n    <circle cx=\"559\" cy=\"321\" r=\"1.2\"/>\n    <circle cx=\"627\" cy=\"345\" r=\"1.7\"/>\n    <circle cx=\"582\" cy=\"380\" r=\"1.1\"/>\n    <circle cx=\"694\" cy=\"318\" r=\"1.3\"/>\n  </g>\n\n  <!-- 猫的身体和尾巴 -->\n  <path d=\"M283 422c-32 6-63 6-91-1-26-6-40-23-33-42 4-11 17-16 24-11 10 7 2 16 8 24 10 12 44 13 82 0Z\" fill=\"#b76d43\" stroke=\"#653e30\" stroke-width=\"3\"/>\n  <path d=\"M169 373c-2 9 0 16 6 21m2 14c6 5 14 8 23 10m15-14c2 6 2 13 1 20\" fill=\"none\" stroke=\"#844a34\" stroke-width=\"5\" stroke-linecap=\"round\"/>\n  <path d=\"M254 430c7-56 44-91 94-105h101c57 10 94 50 103 105Z\" fill=\"#bd7046\" stroke=\"#653e30\" stroke-width=\"3\"/>\n  <path d=\"M345 343c23-13 72-13 101 0 12 19 13 57 1 87H331c-10-32-4-63 14-87Z\" fill=\"#efd3a3\"/>\n  <path d=\"M286 379c8 4 14 10 17 16m-31 2c7 3 13 8 16 13m220-37c-9 5-15 12-18 20m32-4c-8 5-13 11-15 17\" fill=\"none\" stroke=\"#985435\" stroke-width=\"5\" stroke-linecap=\"round\"/>\n\n  <!-- 桌面 -->\n  <ellipse cx=\"418\" cy=\"556\" rx=\"329\" ry=\"21\" fill=\"#081b19\" opacity=\".56\"/>\n  <path d=\"M134 477h29l-7 75h-21Zm543 0h29l-1 75h-21Z\" fill=\"#503529\" stroke=\"#382821\" stroke-width=\"3\"/>\n  <path d=\"M110 468h620v17a9 9 0 0 1-9 9H119a9 9 0 0 1-9-9Z\" fill=\"#613e2d\" stroke=\"#3e2b23\" stroke-width=\"3\"/>\n  <path d=\"M99 465l40-39a9 9 0 0 1 6-3h550a9 9 0 0 1 6 3l40 39c4 4 1 10-5 10H104c-6 0-9-6-5-10Z\" fill=\"url(#wood)\" stroke=\"#4a3025\" stroke-width=\"3\"/>\n  <path d=\"M113 464h614M152 432h87m318 0h131m-86 26h94m-515-7h106m22 8h93\" fill=\"none\" stroke=\"#e7ac72\" stroke-width=\"1.4\" stroke-linecap=\"round\" opacity=\".4\"/>\n  <ellipse cx=\"664\" cy=\"443\" rx=\"56\" ry=\"7\" fill=\"#452d25\" opacity=\".38\"/>\n  <path d=\"M632 436c0-6 14-11 34-11s34 5 34 11v4c-8 8-60 8-68 0Z\" fill=\"url(#brass)\" stroke=\"#714829\" stroke-width=\"2\"/>\n  <path d=\"M637 436c10 5 47 6 58 0\" fill=\"none\" stroke=\"#e0ad6c\" stroke-width=\"1.4\"/>\n  <ellipse cx=\"394\" cy=\"450\" rx=\"133\" ry=\"13\" fill=\"#4a3025\" opacity=\".25\"/>\n\n  <!-- 低垂的眼睛 -->\n  <path d=\"M281 265c-9-28-11-68 1-96 5-12 14-12 24-6 17 10 39 29 53 46 22-6 54-7 79 0 15-16 37-35 54-44 10-6 19-4 23 7 11 29 8 64-1 91 9 12 14 28 13 43-2 46-48 74-127 75-79 1-127-25-131-70-1-17 3-32 12-46Z\" fill=\"url(#fur)\" stroke=\"#633b2d\" stroke-width=\"3.5\"/>\n  <path d=\"M291 238c-4-18-5-41 2-58 15 6 32 20 43 33-17 5-31 13-45 25Zm213 0c5-18 6-40-1-57-14 5-32 19-43 32 17 6 31 14 44 25Z\" fill=\"#bd725f\"/>\n  <path d=\"M296 194c11 4 21 13 28 22m176-21c-11 4-21 13-28 22\" fill=\"none\" stroke=\"#eaa58b\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n  <path d=\"M370 208c6 9 9 19 10 28 1 6 6 6 7 0 1-10-1-20-5-30m10-1c4 11 6 24 5 36 0 6 6 7 7 0 3-11 4-25 2-36m12 1c2 9 1 19-1 28-2 6 4 8 7 2 5-8 8-18 9-27\" fill=\"#aa5d37\"/>\n  <path d=\"M275 288c10-6 22-7 33-4m-38 19c10-5 20-6 28-4m225-12c-10-6-22-7-33-4m37 19c-9-5-19-6-27-4\" fill=\"none\" stroke=\"#ad613a\" stroke-width=\"4.5\" stroke-linecap=\"round\"/>\n  <path d=\"M290 320c15-16 38-18 62-10 16 5 30 4 47-1 14 5 31 6 47 1 25-8 48-5 61 10-9 31-48 56-107 57-59 0-99-24-110-57Z\" fill=\"#f3dbb3\"/>\n  <path d=\"M319 272c8-6 18-7 27-4m105 0c9-3 19-2 27 4\" fill=\"none\" stroke=\"#a05a38\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\n  <path d=\"M317 287c11 12 26 15 39 5m86 0c13 10 28 7 39-5\" fill=\"none\" stroke=\"#4c332c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n  <path d=\"M389 321c0-4 20-4 20 0 0 4-7 9-10 9s-10-5-10-9Z\" fill=\"#80504a\"/>\n  <path d=\"M399 329v6m-14 2c4 6 10 6 14-2 4 8 10 8 14 2\" fill=\"none\" stroke=\"#75483e\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n  <g fill=\"#a76d55\" opacity=\".82\">\n    <circle cx=\"363\" cy=\"326\" r=\"1.75\"/><circle cx=\"354\" cy=\"333\" r=\"1.65\"/><circle cx=\"369\" cy=\"336\" r=\"1.55\"/>\n    <circle cx=\"435\" cy=\"326\" r=\"1.75\"/><circle cx=\"443\" cy=\"333\" r=\"1.65\"/><circle cx=\"429\" cy=\"336\" r=\"1.55\"/>\n  </g>\n  <path d=\"M348 332c-20-8-45-10-71-7m70 15c-23-2-43 0-63 7m165-15c20-8 45-10 71-7m-70 15c23-2 43 0 63 7\" fill=\"none\" stroke=\"#805d47\" stroke-width=\"1.5\" stroke-linecap=\"round\"/>\n\n  <!-- 钞票和猫爪 -->\n  <path d=\"M186 437l109-8 20 12v15l-111 9-18-12Z\" fill=\"#71865c\" stroke=\"#40543c\" stroke-width=\"2\"/>\n  <path d=\"M187 442l17 11 110-9m-127 2 17 11 110-9m-127 2 17 11 110-9\" fill=\"none\" stroke=\"#bec89c\" stroke-width=\"1.4\"/>\n  <use href=\"#bill\" transform=\"translate(185 433) skewX(37) scale(.995 .37) rotate(-4)\"/>\n  <path d=\"M296 389c-16 1-33 16-37 30-3 10 1 18 14 20 13 3 29-2 36-12 6-9 5-16 3-20\" fill=\"#e5a166\" stroke=\"#784b37\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>\n  <path d=\"M263 418c8-1 14 2 16 7m-17 0c6 0 10 3 11 7\" fill=\"none\" stroke=\"#9e6142\" stroke-width=\"1.7\" stroke-linecap=\"round\"/>\n\n  <use href=\"#bill\" transform=\"translate(394 406) rotate(-17)\"/>\n  <path d=\"M509 383c13 8 21 18 18 30-2 10-10 15-22 15-13 0-24-6-25-15-1-7 5-12 12-13 5-1 10 0 15 2\" fill=\"#f0b579\" stroke=\"#784b37\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>\n  <path d=\"M482 412c5-4 12-4 17-1m-14 7c5-3 10-3 14-1\" fill=\"none\" stroke=\"#a66b47\" stroke-width=\"1.7\" stroke-linecap=\"round\"/>\n\n  <path d=\"M508 445l95 1 23 12-94 4Z\" fill=\"#4b392d\" opacity=\".32\"/>\n  <use href=\"#bill\" transform=\"translate(506 441) skewX(43) scale(.835 .34)\"/>\n  <use href=\"#bill\" transform=\"translate(519 438) skewX(40) scale(.835 .34) rotate(-3)\"/>\n</svg>\n```"
+    },
+    {
+      "batch": "svg-codex-plus-20261129",
+      "round": 1,
+      "question": "cat",
+      "configuration": "luna-low",
+      "status": "completed",
+      "startedUtc": "2026-11-29T10:59:16.255+00:00",
+      "completedUtc": "2026-11-29T10:59:39.986+00:00",
+      "elapsedSeconds": 23.73049799799992,
+      "estimatedCredits": 0.019105,
+      "estimatedCny": 0.0051258715,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedUtc": "2026-11-29T10:59:16.255+00:00",
+          "endedUtc": "2026-11-29T10:59:39.986+00:00",
+          "taskElapsedSeconds": 23.73049799799992,
+          "threadId": "01a226f5-8c81-7ea0-8842-aefb3968e2d3",
+          "turnId": "01a226f5-8ca0-7643-bac0-e7b716962057",
+          "tokenUsage": {
+            "totalTokens": 15390,
+            "inputTokens": 14303,
+            "cachedInputTokens": 13440,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 1087,
+            "reasoningOutputTokens": 0
+          },
+          "retryable": false,
+          "file": "runs/cat-luna-low-1.json",
+          "estimatedCredits": 0.019105
+        }
+      ],
+      "rawAnswerFile": "runs/cat-luna-low-1.json",
+      "scoring": {
+        "passed": false,
+        "checks": [
+          true,
+          false
+        ],
+        "parts": null,
+        "score": 0,
+        "reason": "猫和两张纸钞可辨认，但抬起的前爪未接触或清点纸钞，画面未能清楚表现数钱动作。",
+        "blindCode": "A",
+        "image": "blind/cat.png"
+      },
+      "missing": [],
+      "rawAnswer": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 640 480\" width=\"640\" height=\"480\">\n  <rect width=\"640\" height=\"480\" rx=\"24\" fill=\"#f5efe5\"/>\n  <ellipse cx=\"320\" cy=\"408\" rx=\"190\" ry=\"22\" fill=\"#dfd4c5\"/>\n  <!-- 桌面 -->\n  <path d=\"M95 355h450l-25 62H120z\" fill=\"#b87952\"/>\n  <path d=\"M120 417h400v18H120z\" fill=\"#996344\"/>\n  <!-- 安静数钱的猫 -->\n  <path d=\"M227 205 211 131q-2-12 10-5l47 32m105 47 39-50q9-11 13 4l13 68\" fill=\"#d99a63\" stroke=\"#79543e\" stroke-width=\"7\" stroke-linejoin=\"round\"/>\n  <path d=\"M247 168q33-25 70-19 45 5 70 45l20 91q7 33-19 56-30 26-91 22-66-3-85-39-13-24-3-64z\" fill=\"#e8b17d\" stroke=\"#79543e\" stroke-width=\"7\"/>\n  <path d=\"M252 179q23-18 44-15l-17 47q-22-4-34-14zm104-4q20 7 31 23l-28 24q-14-13-30-16z\" fill=\"#f1d4b7\"/>\n  <ellipse cx=\"284\" cy=\"244\" rx=\"7\" ry=\"10\" fill=\"#46372f\"/>\n  <ellipse cx=\"355\" cy=\"244\" rx=\"7\" ry=\"10\" fill=\"#46372f\"/>\n  <path d=\"M309 267q10-9 20 0-10 11-20 0zm10 4q-2 15-16 16m16-16q3 15 17 16\" fill=\"none\" stroke=\"#79543e\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n  <path d=\"M270 271l-36 5m37 7-38 13m150-25 36 5m-37 7 38 13\" fill=\"none\" stroke=\"#79543e\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n  <path d=\"M260 334q-41-6-54 24-8 21 12 24h75m73-50q39-8 54 21 10 20-8 29h-67\" fill=\"#e8b17d\" stroke=\"#79543e\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n  <!-- 钞票 -->\n  <g transform=\"rotate(-7 225 349)\">\n    <rect x=\"158\" y=\"328\" width=\"110\" height=\"48\" rx=\"5\" fill=\"#83b88f\" stroke=\"#456c55\" stroke-width=\"4\"/>\n    <rect x=\"168\" y=\"336\" width=\"90\" height=\"32\" rx=\"3\" fill=\"none\" stroke=\"#d8edce\" stroke-width=\"2\"/>\n    <circle cx=\"213\" cy=\"352\" r=\"12\" fill=\"#d8edce\"/>\n    <path d=\"M207 352q6-9 12 0-6 9-12 0\" fill=\"#456c55\"/>\n  </g>\n  <g transform=\"rotate(5 420 350)\">\n    <rect x=\"368\" y=\"330\" width=\"112\" height=\"48\" rx=\"5\" fill=\"#83b88f\" stroke=\"#456c55\" stroke-width=\"4\"/>\n    <rect x=\"378\" y=\"338\" width=\"92\" height=\"32\" rx=\"3\" fill=\"none\" stroke=\"#d8edce\" stroke-width=\"2\"/>\n    <circle cx=\"424\" cy=\"354\" r=\"12\" fill=\"#d8edce\"/>\n    <path d=\"M418 354q6-9 12 0-6 9-12 0\" fill=\"#456c55\"/>\n  </g>\n  <path d=\"M290 345q15-13 30 0l-5 31h-26z\" fill=\"#f0c593\" stroke=\"#79543e\" stroke-width=\"4\"/>\n  <path d=\"M302 343v-28m12 29v-28\" stroke=\"#79543e\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n  <!-- 小小的安静气息 -->\n  <path d=\"M500 177q12-13 24 0m-19 12q10-10 20 0\" fill=\"none\" stroke=\"#b8aa99\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n</svg>"
+    }
+  ]
+}
